@@ -8,164 +8,149 @@
   <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
 body {
-  font-family: 'Courier New', 'Consolas', 'Monaco', monospace;
-  font-size: 14px;
+  font-family: system-ui, "Segoe UI", sans-serif;
+  font-size: 16px;
   line-height: 1.5;
-  color: #000;
+  color: #1c1c1c;
   background: #fff;
-  padding: 0;
 }
-.navbar {
-  background: #f8f8f8;
-  border-bottom: 1px solid #ddd;
-  padding: 8px 0;
+a:focus-visible { outline: 2px solid #2f6f88; outline-offset: 2px; }
+.layout {
+  display: grid;
+  grid-template-columns: 272px minmax(0, 1fr);
+  align-items: start;
+  min-height: 100vh;
+}
+.tree {
   position: sticky;
   top: 0;
-  z-index: 1000;
+  max-height: 100vh;
+  overflow: auto;
+  background: #f7f7f5;
+  border-right: 1px solid #e6e6e2;
+  padding: 20px 14px 28px;
 }
-.navbar-content {
-  max-width: 1000px;
-  margin: 0 auto;
-  display: flex;
-  align-items: center;
-  padding: 0 20px;
+.brand {
+  display: block;
+  margin: 0 0 14px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  color: #1c1c1c;
+  font-size: 15px;
+  font-weight: 650;
+  text-decoration: none;
 }
-.home-link {
-  font-size: 16px;
+.brand.is-current { background: #dce8ee; box-shadow: inset 3px 0 0 #2f6f88; }
+.tree-fold > summary {
+  cursor: pointer;
+  margin: 0 0 8px;
+  padding: 6px 8px;
+  color: #555;
+  font-size: 13px;
+}
+.tree ul { list-style: none; margin: 0; padding: 0; }
+.tree li ul {
+  margin-left: 11px;
+  padding-left: 9px;
+  border-left: 1px solid #e1e1dc;
+}
+.tree a {
+  display: block;
+  padding: 5px 8px;
+  border-radius: 6px;
   color: #333;
+  font-size: 14px;
+  line-height: 1.35;
   text-decoration: none;
-  margin-right: 20px;
-  padding: 4px 8px;
-  border-radius: 3px;
 }
-.home-link:hover { background: #e0e0e0; color: #000; }
-.navbar-links { font-size: 13px; }
-.navbar-links a {
-  color: #666;
-  text-decoration: none;
-  margin: 0 8px;
-  padding: 2px 6px;
-  border-radius: 2px;
+.tree a:hover { background: #eee; color: #111; }
+.tree a.is-ancestor { color: #1c1c1c; font-weight: 650; }
+.tree a.is-current {
+  background: #dce8ee;
+  box-shadow: inset 3px 0 0 #2f6f88;
+  color: #14323d;
+  font-weight: 650;
 }
-.navbar-links a:hover { background: #e0e0e0; color: #000; }
-.container {
-  max-width: 1000px;
-  margin: 0 auto;
-  background: #fff;
-  padding: 30px;
-  border: 1px solid #000;
-}
-h1 {
-  color: #000;
-  margin-bottom: 15px;
-  font-size: 1.8em;
-  font-weight: bold;
-  border-bottom: 2px solid #000;
-  padding-bottom: 5px;
-}
-h2 { color: #000; margin-top: 20px; margin-bottom: 10px; font-size: 1.4em; font-weight: bold; }
-h3 { color: #000; margin-top: 15px; margin-bottom: 8px; font-size: 1.2em; font-weight: bold; }
+.main { padding: 28px 40px 56px; max-width: 760px; }
+.crumbs { margin-bottom: 16px; color: #888; font-size: 13px; }
+.crumbs a { color: #555; text-decoration: none; }
+.crumbs a:hover { color: #111; text-decoration: underline; }
+.crumbs .sep { margin: 0 6px; color: #c4c4c4; }
+.crumbs .here { color: #1c1c1c; }
+h1 { margin-bottom: 12px; font-size: 1.7rem; font-weight: 650; line-height: 1.25; }
+h2 { margin: 22px 0 8px; font-size: 1.15rem; font-weight: 650; }
+h3 { margin: 16px 0 6px; font-size: 1.05rem; font-weight: 650; }
 p { margin-bottom: 10px; }
+.content { line-height: 1.6; }
+.content a { color: #14323d; text-decoration: underline; text-underline-offset: 2px; }
+.content a:hover { color: #2f6f88; }
+.content ul, .content ol { margin: 0 0 10px 1.3em; }
+.content li { margin-bottom: 3px; }
+.index { list-style: none; margin: 4px 0 0; padding: 0; }
+.index li + li { border-top: 1px solid #eee; }
+.index a {
+  display: block;
+  padding: 11px 8px;
+  border-radius: 6px;
+  color: #1c1c1c;
+  text-decoration: none;
+}
+.index a:hover { background: #f7f7f5; color: #1c1c1c; }
+.index .label { display: block; }
+.index a:hover .label { text-decoration: underline; text-underline-offset: 2px; }
+.index .sub { display: block; margin-top: 2px; color: #737373; font-size: 13px; line-height: 1.4; }
+.empty { margin-top: 8px; color: #666; }
 pre {
   background: #1e1e1e;
-  border: 1px solid #000;
   padding: 12px;
   overflow-x: auto;
   margin: 15px 0;
-  font-family: 'Courier New', monospace;
+  font-family: "Courier New", monospace;
   font-size: 13px;
 }
-pre code { color: #d4d4d4; background: none; border: none; padding: 0; }
+pre code { color: #d4d4d4; background: none; padding: 0; }
 code {
-  background: #f5f5f5;
-  border: 1px solid #ccc;
-  padding: 2px 4px;
-  font-family: 'Courier New', monospace;
-  font-size: 13px;
+  background: #f4f4f2;
+  padding: 1px 4px;
+  font-family: "Courier New", monospace;
+  font-size: 0.92em;
 }
-ul, ol { margin-left: 25px; margin-bottom: 10px; }
-li { margin-bottom: 3px; }
-a { color: #000; text-decoration: underline; }
-a:hover { background: #000; color: #fff; }
-ul li a, ol li a { display: inline; }
-img { max-width: 100%; height: auto; border: 1px solid #000; margin: 10px 0; display: block; }
-blockquote { border-left: 2px solid #000; padding-left: 15px; margin: 15px 0; color: #333; font-style: italic; }
-table { width: 100%; border-collapse: collapse; margin: 15px 0; border: 1px solid #000; }
-th, td { border: 1px solid #000; padding: 8px; text-align: left; }
-th { background: #000; color: #fff; font-weight: bold; }
-tr:nth-child(even) { background: #f9f9f9; }
-.content { line-height: 1.6; }
-.page-list { list-style: none; margin-left: 0; }
-.page-list .page-list { margin: 8px 0 0 18px; }
-.page-item {
-  margin: 8px 0;
-  padding: 10px;
-  border: 1px solid #c8c8c8;
-  background: #f7f7f7;
-  transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
-}
-.page-item > a {
-  color: #111;
-  text-decoration: none;
-  display: block;
-  font-size: 14px;
-  background: transparent;
-}
-.page-item > a:hover { background: transparent; color: #111; }
-.page-item:hover { background: #e6e6e6; border-color: #737373; box-shadow: inset 4px 0 0 #737373; }
-.page-item:hover:has(> .page-list .page-item:hover) { background: #f7f7f7; border-color: #c8c8c8; box-shadow: none; }
-.page-list .page-list > .page-item { background: #f4f8fa; border-color: #c5d5de; }
-.page-list .page-list > .page-item:hover { background: #d5e7f0; border-color: #4f849b; box-shadow: inset 4px 0 0 #3f7d98; }
-.page-list .page-list > .page-item:hover:has(> .page-list .page-item:hover) { background: #f4f8fa; border-color: #c5d5de; box-shadow: none; }
-.page-item.topic,
-.page-list .page-list > .page-item.topic {
-  background: #e7f1f6;
-  border-color: #7aa3b5;
-  box-shadow: inset 5px 0 0 #2f6f88;
-}
-.page-item.topic > a,
-.page-list .page-list > .page-item.topic > a {
-  font-weight: 700;
-  font-size: 16px;
-  color: #14323d;
-}
-.page-item.topic:hover,
-.page-list .page-list > .page-item.topic:hover {
-  background: #d3e6ef;
-  border-color: #3f7d98;
-  box-shadow: inset 5px 0 0 #2f6f88;
-}
-.page-item.topic:hover:has(> .page-list .page-item:hover),
-.page-list .page-list > .page-item.topic:hover:has(> .page-list .page-item:hover) {
-  background: #e7f1f6;
-  border-color: #7aa3b5;
-  box-shadow: inset 5px 0 0 #2f6f88;
-}
-.page-item.topic > a:hover,
-.page-list .page-list > .page-item.topic > a:hover { background: transparent; color: #14323d; }
-h1.topic-title {
-  border-bottom: 3px solid #2f6f88;
-  box-shadow: inset 6px 0 0 #2f6f88;
-  padding-left: 14px;
-}
-.solution-details { margin: 15px 0; border: 1px solid #000; white-space: normal; }
+img { max-width: 100%; height: auto; margin: 10px 0; display: block; }
+blockquote { border-left: 2px solid #ccc; padding-left: 14px; margin: 15px 0; color: #333; }
+table { width: 100%; border-collapse: collapse; margin: 15px 0; }
+th, td { border-bottom: 1px solid #e4e4e4; padding: 8px; text-align: left; }
+th { font-weight: 650; }
+.solution-details { margin: 15px 0; border: 1px solid #ddd; border-radius: 6px; }
 .solution-toggle {
   cursor: pointer;
-  padding: 10px;
-  background: #f5f5f5;
-  border-bottom: 1px solid #000;
-  font-weight: bold;
+  padding: 10px 12px;
+  background: #f7f7f5;
+  font-weight: 650;
   user-select: none;
 }
-.solution-toggle:hover { background: #e0e0e0; }
-.solution-details[open] .solution-toggle { background: #000; color: #fff; }
-.solution-details > *:not(summary) { padding: 0 15px; }
-.solution-details img { border: none !important; }
-.footer { text-align: center; margin-top: 30px; padding-top: 15px; border-top: 1px solid #000; font-size: 12px; color: #666; }
+.solution-toggle:hover { background: #eee; }
+.solution-details[open] .solution-toggle { border-bottom: 1px solid #ddd; }
+.solution-details > *:not(summary) { padding: 0 12px; }
+.footer { margin-top: 36px; padding-top: 14px; border-top: 1px solid #eee; color: #888; font-size: 12px; }
+@media (min-width: 801px) {
+  .tree-fold > summary { display: none; }
+}
+@media (max-width: 800px) {
+  .layout { display: block; }
+  .tree {
+    position: static;
+    max-height: none;
+    border-right: 0;
+    border-bottom: 1px solid #e6e6e2;
+  }
+  .main { padding: 20px 16px 48px; }
+}
 </style>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/python.min.js"></script>
   <script>document.addEventListener("DOMContentLoaded", function () {
+    var fold = document.querySelector(".tree-fold");
+    if (fold && window.matchMedia("(max-width: 800px)").matches) fold.open = false;
     if (!window.hljs) return;
     document.querySelectorAll("pre code").forEach(function (el) {
       if (el.getAttribute("data-output")) return;
@@ -175,21 +160,19 @@ h1.topic-title {
   });</script>
 </head>
 <body>
-  <div class="navbar">
-    <div class="navbar-content">
-      <a href="../../../index.html" class="home-link" title="Zur Hauptseite">⌂</a>
-      <div class="navbar-links"><a href="../../../index.html">Inf-Unterricht-BG-MWS</a><a href="../../../j1/index.html">J1</a><a href="../../../j1/python-teil1/index.html">python-Teil1</a><a href="../../../j1/python-teil1/funktionen/index.html">Funktionen</a></div>
-    </div>
-  </div>
-  <div class="container">
-    <div class="content">
-      <p>Erstellen Sie eine Funktion, die den jährlichen Zinsbetrag berechnet. Die Funktion soll die Parameter Kapital und Zinssatz in Prozent haben.</p><h4><strong>Erwartete Ausgabe:</strong></h4><pre><code data-output="1">Der Zinsbetrag beträgt:  50.0 Euro</code></pre><details class="solution-details"><summary class="solution-toggle">▼ Lösung anzeigen</summary><pre><code class="language-python">def zinsbetrag(kapital, zinssatz):
+  <div class="layout">
+    <aside class="tree"><a class="brand" href="../../../index.html">Informatik Unterricht</a><details class="tree-fold" open><summary>Themen</summary><ul><li><a href="../../../ek/index.html">EK</a></li><li class="is-ancestor"><a class="is-ancestor" href="../../../j1/index.html">J1</a><ul><li><a href="../../../j1/datenbanken/index.html">Datenbanken</a></li><li class="is-ancestor"><a class="is-ancestor" href="../../../j1/python-teil1/index.html">python-Teil1</a><ul><li><a href="../../../j1/python-teil1/einfuehrung-in-jupyter/index.html">Einführung in jupyter</a></li><li><a href="../../../j1/python-teil1/ausgabe-mit-print/index.html">Ausgabe mit print</a></li><li><a href="../../../j1/python-teil1/variablen-in-python/index.html">Variablen in python</a></li><li><a href="../../../j1/python-teil1/rechnen-mit-python/index.html">Rechnen mit python</a></li><li><a href="../../../j1/python-teil1/ein-und-ausgabe-mit-python/index.html">Ein- und Ausgabe mit python</a></li><li class="is-current"><a class="is-current" aria-current="page" href="../../../j1/python-teil1/funktionen/index.html">Funktionen</a></li><li><a href="../../../j1/python-teil1/if-else/index.html">IF-ELSE</a></li><li><a href="../../../j1/python-teil1/for-schleife/index.html">FOR-Schleife</a></li><li><a href="../../../j1/python-teil1/while-schleife/index.html">WHILE-Schleife</a></li><li><a href="../../../j1/python-teil1/vorbereitung-klassenarbeit/index.html">Vorbereitung Klassenarbeit</a></li></ul></li></ul></li><li><a href="../../../j2/index.html">J2</a><ul><li><a href="../../../j2/python-teil2/index.html">python-Teil2</a><ul><li><a href="../../../j2/python-teil2/arrays/index.html">Arrays</a></li></ul></li><li><a href="../../../j2/sortiern-und-suchen/index.html">Sortiern und Suchen</a><ul><li><a href="../../../j2/sortiern-und-suchen/bubblesort/index.html">BubbleSort</a></li><li><a href="../../../j2/sortiern-und-suchen/selectionsort/index.html">SelectionSort</a></li><li><a href="../../../j2/sortiern-und-suchen/ka1-vorbereitung/index.html">KA1-Vorbereitung</a></li><li><a href="../../../j2/sortiern-und-suchen/lineare-suche/index.html">Lineare Suche</a></li><li><a href="../../../j2/sortiern-und-suchen/binaere-suche/index.html">Binäre Suche</a></li></ul></li><li><a href="../../../j2/alg-datenstrunkturen/index.html">alg-Datenstrunkturen</a></li></ul></li><li><a href="../../../abi-vorbereitung/index.html">Abi-Vorbereitung</a></li></ul></details></aside>
+    <main class="main">
+      <nav class="crumbs" aria-label="Pfad"><a href="../../../index.html">Start</a><span class="sep">/</span><a href="../../../j1/index.html">J1</a><span class="sep">/</span><a href="../../../j1/python-teil1/index.html">python-Teil1</a><span class="sep">/</span><a href="../../../j1/python-teil1/funktionen/index.html">Funktionen</a><span class="sep">/</span><span class="here">Aufgabe Zinsbetrag</span></nav>
+      <div class="content">
+        <p>Erstellen Sie eine Funktion, die den jährlichen Zinsbetrag berechnet. Die Funktion soll die Parameter Kapital und Zinssatz in Prozent haben.</p><h4><strong>Erwartete Ausgabe:</strong></h4><pre><code data-output="1">Der Zinsbetrag beträgt:  50.0 Euro</code></pre><details class="solution-details"><summary class="solution-toggle">▼ Lösung anzeigen</summary><pre><code class="language-python">def zinsbetrag(kapital, zinssatz):
     zins = kapital * zinssatz/100
     print(&quot;Der Zinsbetrag beträgt: &quot;, zins, &quot;Euro&quot;)
 
 zinsbetrag(1000, 5)</code></pre><p><img src="dateien/Pasted%20image%2020260301115501.png" /></p></details>
-      <div class="footer"><p>Informatik Unterricht</p></div>
-    </div>
+      </div>
+      <footer class="footer"><p>Informatik Unterricht</p></footer>
+    </main>
   </div>
 </body>
 </html>

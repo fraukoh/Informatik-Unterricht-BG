@@ -1,0 +1,1803 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DB-Wiederholung · Referentielle Integrität</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=Space+Grotesk:wght@500;700&display=swap');
+:root {
+  --ink: #e8f0ff;
+  --muted: #8b9bb8;
+  --line: #243149;
+  --bg: #070b14;
+  --card: #0d1422;
+  --card2: #111a2c;
+  --accent: #00e8ff;
+  --accent2: #b8ff3c;
+  --accent-soft: rgba(0,232,255,.12);
+  --ok: #3dff9a;
+  --ok-soft: rgba(61,255,154,.12);
+  --bad: #ff4d6d;
+  --bad-soft: rgba(255,77,109,.14);
+  --warn: #ffc857;
+  --warn-soft: rgba(255,200,87,.12);
+  --pk: #00e8ff;
+  --fk: #ff7a18;
+  --magenta: #ff3db4;
+  --shadow: 0 0 0 1px rgba(0,232,255,.08), 0 18px 50px rgba(0,0,0,.45);
+  --radius: 6px;
+  --font: "Space Grotesk", "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", "Consolas", monospace;
+  --max: min(1680px, 96vw);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: var(--font);
+  color: var(--ink);
+  background:
+    linear-gradient(rgba(0,232,255,.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,232,255,.03) 1px, transparent 1px),
+    radial-gradient(ellipse at 10% -10%, rgba(0,232,255,.16), transparent 40%),
+    radial-gradient(ellipse at 90% 0%, rgba(255,61,180,.12), transparent 35%),
+    var(--bg);
+  background-size: 48px 48px, 48px 48px, auto, auto, auto;
+  line-height: 1.55;
+  min-height: 100vh;
+}
+body::before {
+  content: "";
+  pointer-events: none;
+  position: fixed; inset: 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0, transparent 2px,
+    rgba(0,0,0,.08) 3px
+  );
+  opacity: .35; z-index: 1000;
+}
+a { color: var(--accent); }
+.wrap { max-width: var(--max); margin: 0 auto; padding: 28px 28px 110px; }
+.topbar {
+  position: sticky; top: 0; z-index: 40;
+  backdrop-filter: blur(14px);
+  background: rgba(7,11,20,.88);
+  border-bottom: 1px solid var(--line);
+  margin: -28px -28px 22px; padding: 12px 28px;
+  box-shadow: 0 8px 30px rgba(0,0,0,.35);
+}
+.topbar-inner { max-width: var(--max); margin: 0 auto; display: grid; gap: 8px; }
+.meta { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill {
+  background: var(--accent-soft); color: var(--accent);
+  border: 1px solid rgba(0,232,255,.35);
+  border-radius: 4px; padding: 4px 10px; font-size: 12px; font-weight: 700;
+  font-family: var(--mono); letter-spacing: .04em; text-transform: uppercase;
+}
+.scoreline { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; }
+.bar {
+  height: 12px; background: #152035; border: 1px solid var(--line); border-radius: 2px; overflow: hidden;
+}
+.bar > span {
+  display: block; height: 100%; width: 0%;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  box-shadow: 0 0 18px rgba(0,232,255,.65);
+  transition: width .35s ease;
+}
+.scoretext {
+  font-family: var(--mono); font-weight: 700; font-variant-numeric: tabular-nums;
+  min-width: 10ch; text-align: right; color: var(--accent2);
+}
+h1 {
+  font-size: clamp(1.9rem, 3.2vw, 2.8rem); margin: 0 0 8px; letter-spacing: -.03em;
+  text-shadow: 0 0 24px rgba(0,232,255,.25);
+}
+h1 .tag {
+  display: inline-block; font-family: var(--mono); font-size: .42em; vertical-align: middle;
+  color: var(--bg); background: var(--accent2); padding: 4px 8px; border-radius: 3px;
+  margin-left: 8px; letter-spacing: .06em;
+}
+h2 {
+  margin: 0 0 8px; font-size: 1.45rem; color: var(--accent);
+  font-family: var(--mono); letter-spacing: .02em;
+}
+h2::before { content: "// "; color: var(--magenta); }
+h3 { margin: 0 0 8px; font-size: 1.08rem; color: #d7e6ff; }
+.tbl-title {
+  margin: 14px 0 10px;
+  font-size: clamp(1.35rem, 2.2vw, 1.75rem);
+  font-family: var(--mono);
+  font-weight: 700;
+  letter-spacing: .04em;
+  color: var(--accent);
+  text-shadow: 0 0 18px rgba(0,232,255,.35);
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+.tbl-title .badge { font-size: 12px; padding: 4px 10px; }
+.lead { color: var(--muted); margin: 0 0 18px; max-width: 90ch; font-size: 1.05rem; }
+.toc {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px; margin: 18px 0 28px;
+}
+.toc a {
+  text-decoration: none; color: inherit; background: var(--card);
+  border: 1px solid var(--line); border-radius: var(--radius); padding: 14px;
+  box-shadow: var(--shadow); transition: transform .12s ease, border-color .12s ease, box-shadow .12s;
+}
+.toc a:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px rgba(0,232,255,.4), 0 12px 30px rgba(0,232,255,.12);
+}
+.toc .n { color: var(--accent2); font-weight: 800; font-size: 12px; letter-spacing: .08em; font-family: var(--mono); }
+section.card {
+  background: linear-gradient(180deg, var(--card), var(--card2));
+  border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 22px; margin: 0 0 18px; box-shadow: var(--shadow);
+  position: relative; overflow: hidden;
+}
+section.card::after {
+  content: "";
+  position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, var(--accent), var(--magenta), var(--accent2));
+  opacity: .85;
+}
+.hint {
+  background: var(--accent-soft); border-left: 4px solid var(--accent);
+  padding: 10px 12px; border-radius: 4px; margin: 10px 0 14px; color: #c8f7ff;
+  font-family: var(--mono); font-size: 13px;
+}
+.warnbox {
+  background: var(--warn-soft); border-left: 4px solid var(--warn);
+  padding: 10px 12px; border-radius: 4px; margin: 10px 0 14px; color: #ffe7b0;
+}
+.btn {
+  appearance: none; border: 1px solid transparent; border-radius: 4px; padding: 10px 14px;
+  font-weight: 700; cursor: pointer; background: var(--accent); color: #041018;
+  font-family: var(--mono); letter-spacing: .02em; text-transform: uppercase; font-size: 12px;
+  box-shadow: 0 0 18px rgba(0,232,255,.25);
+}
+.btn:hover { filter: brightness(1.08); }
+.btn:disabled { opacity: .4; cursor: not-allowed; filter: none; box-shadow: none; }
+.btn.ghost {
+  background: transparent; color: var(--ink); border-color: var(--line);
+  box-shadow: none;
+}
+.btn.ghost:hover { border-color: var(--accent); color: var(--accent); }
+.btn.ok { background: var(--ok); color: #041018; box-shadow: 0 0 18px rgba(61,255,154,.25); }
+.btn.bad { background: var(--bad); color: #fff; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+.grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+.feedback { margin-top: 10px; min-height: 1.4em; font-weight: 700; font-family: var(--mono); font-size: 13px; }
+.feedback.ok { color: var(--ok); }
+.feedback.bad { color: var(--bad); }
+.badge {
+  display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 3px 8px; border-radius: 3px; vertical-align: middle; font-family: var(--mono);
+}
+.badge.pk { background: rgba(0,232,255,.18); color: var(--pk); border: 1px solid rgba(0,232,255,.45); }
+.badge.fk { background: rgba(255,122,24,.18); color: var(--fk); border: 1px solid rgba(255,122,24,.45); }
+table.data {
+  width: 100%; border-collapse: collapse; font-size: 14px; margin: 8px 0 12px;
+  font-family: var(--mono);
+}
+table.data th, table.data td {
+  border: 1px solid var(--line); padding: 8px 9px; text-align: left;
+}
+table.data th {
+  background: #152038; color: var(--accent); font-size: 11px;
+  text-transform: uppercase; letter-spacing: .06em;
+}
+table.data tr.hl td { background: rgba(255,122,24,.28); transition: background .25s; }
+table.data tr.hit td { background: var(--ok-soft); outline: 2px solid var(--ok); }
+table.data td.fkcell { color: var(--fk); font-weight: 700; cursor: pointer; }
+table.data td.pkcell { color: var(--pk); font-weight: 700; }
+table.data td.fkcell:hover { background: rgba(255,122,24,.2); }
+#s3 { position: relative; }
+#s3 .trace-board { position: relative; }
+#s3 table.data td.fkcell {
+  font-size: 1.05em;
+  border: 1px solid rgba(255,122,24,.45);
+  background: rgba(255,122,24,.08);
+  box-shadow: inset 0 0 0 1px rgba(255,122,24,.15);
+  transition: background .15s, box-shadow .15s, transform .15s;
+}
+#s3 table.data td.fkcell:hover {
+  background: rgba(255,122,24,.28);
+  box-shadow: 0 0 16px rgba(255,122,24,.45);
+  transform: scale(1.04);
+}
+#s3 table.data tr.hl td {
+  background: rgba(255,122,24,.35) !important;
+  outline: 3px solid var(--fk);
+  animation: tracePulseFk 1.1s ease 2;
+}
+#s3 table.data tr.hit td {
+  background: rgba(61,255,154,.28) !important;
+  outline: 3px solid var(--ok);
+  animation: tracePulsePk 1.1s ease 2;
+  box-shadow: 0 0 22px rgba(61,255,154,.45);
+}
+#s3 table.data tr.hl td.fkcell,
+#s3 table.data td.fkcell.trace-active {
+  background: rgba(255,122,24,.55) !important;
+  color: #fff;
+  box-shadow: 0 0 20px rgba(255,122,24,.7);
+}
+#s3 table.data tr.hit td.pkcell {
+  background: rgba(0,232,255,.35) !important;
+  color: #fff;
+  box-shadow: 0 0 18px rgba(0,232,255,.65);
+}
+@keyframes tracePulseFk {
+  0%,100% { filter: brightness(1); }
+  50% { filter: brightness(1.35); }
+}
+@keyframes tracePulsePk {
+  0%,100% { transform: scale(1); }
+  40% { transform: scale(1.02); }
+  70% { transform: scale(1.015); }
+}
+.trace-banner {
+  margin: 16px 0 18px;
+  padding: 16px 18px;
+  border-radius: 6px;
+  border: 2px solid rgba(0,232,255,.55);
+  background: linear-gradient(90deg, rgba(255,122,24,.18), rgba(0,232,255,.14));
+  color: #f2f7ff;
+  font-family: var(--mono);
+  font-size: clamp(1.15rem, 2vw, 1.45rem);
+  font-weight: 700;
+  letter-spacing: .02em;
+  line-height: 1.45;
+  box-shadow: 0 0 28px rgba(0,232,255,.18);
+  min-height: 3.2em;
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+}
+.trace-banner .trace-arrow {
+  color: var(--accent2);
+  font-size: 1.2em;
+}
+.trace-banner .trace-fk { color: var(--fk); }
+.trace-banner .trace-pk { color: var(--pk); }
+.trace-banner .trace-name { color: var(--accent2); }
+.trace-banner.pop {
+  animation: bannerPop .55s ease;
+}
+@keyframes bannerPop {
+  0% { transform: scale(.98); box-shadow: 0 0 0 rgba(0,232,255,0); }
+  40% { transform: scale(1.02); box-shadow: 0 0 36px rgba(0,232,255,.45); }
+  100% { transform: scale(1); }
+}
+.trace-beam-layer {
+  position: absolute; inset: 0; pointer-events: none; z-index: 5; overflow: visible;
+}
+.erm {
+  width: 100%; overflow-x: auto; background: #09111f;
+  border: 1px dashed rgba(0,232,255,.35);
+  border-radius: var(--radius); padding: 12px;
+}
+.erm svg { width: 100%; min-width: 760px; height: auto; display: block; }
+.entity { cursor: pointer; transition: filter .15s ease; }
+.entity:hover rect { filter: brightness(1.08); }
+.entity.active rect { stroke-width: 3.5; filter: drop-shadow(0 0 8px rgba(0,232,255,.55)); }
+.linkline {
+  stroke: #9aabb8; stroke-width: 2; fill: none;
+  transition: stroke .2s, stroke-width .2s;
+  marker-start: url(#crowOne);
+  marker-end: url(#crowMany);
+}
+.linkline.on {
+  stroke: var(--accent); stroke-width: 3;
+  filter: drop-shadow(0 0 6px rgba(0,232,255,.8));
+  marker-start: url(#crowOneOn);
+  marker-end: url(#crowManyOn);
+}
+.flash { animation: pulse 0.9s ease 1; }
+@keyframes pulse {
+  0% { box-shadow: 0 0 0 0 rgba(0,232,255,.55); }
+  100% { box-shadow: 0 0 0 16px rgba(0,232,255,0); }
+}
+.memory {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px;
+}
+.mem-card {
+  min-height: 84px; border: 1px solid var(--line); border-radius: var(--radius);
+  background: #0a1324; display: grid; place-items: center; text-align: center;
+  padding: 10px; cursor: pointer; font-weight: 700; user-select: none;
+  transition: transform .12s ease, background .12s ease, border-color .12s ease;
+  font-family: var(--mono); font-size: 13px;
+}
+.mem-card:hover { transform: translateY(-1px); border-color: var(--accent); }
+.mem-card.picked { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.mem-card.matched { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); cursor: default; }
+.choice, .quiz-opt {
+  display: block; width: 100%; text-align: left; margin: 10px 0;
+  padding: 16px 120px 16px 42px;
+  border-radius: 6px;
+  border: 2px solid rgba(0,232,255,.65);
+  background: linear-gradient(180deg, #1a3352, #0f1c31);
+  cursor: pointer;
+  color: #f2f7ff; font: inherit; font-weight: 600;
+  box-shadow: 0 0 0 1px rgba(0,232,255,.18), 0 10px 24px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.07);
+  transition: border-color .15s, box-shadow .15s, transform .12s, background .15s;
+  position: relative;
+}
+.choice::before, .quiz-opt::before {
+  content: "▶";
+  position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+  color: var(--accent);
+  font-size: 13px;
+  text-shadow: 0 0 12px rgba(0,232,255,.9);
+}
+.choice::after, .quiz-opt::after {
+  content: "ANTWORT";
+  position: absolute; top: 50%; right: 12px; transform: translateY(-50%);
+  font-family: var(--mono); font-size: 10px; letter-spacing: .1em; font-weight: 700;
+  color: #041018; background: var(--accent);
+  padding: 4px 8px; border-radius: 3px;
+  box-shadow: 0 0 14px rgba(0,232,255,.45);
+}
+.choice:hover, .quiz-opt:hover {
+  border-color: #7af6ff;
+  background: linear-gradient(180deg, #214468, #153552);
+  box-shadow: 0 0 0 2px rgba(0,232,255,.4), 0 0 32px rgba(0,232,255,.22);
+  transform: translateY(-2px);
+  color: #fff;
+}
+.choice:hover::after, .quiz-opt:hover::after { background: var(--accent2); }
+.choice:active, .quiz-opt:active { transform: translateY(1px); }
+.choice:disabled, .quiz-opt:disabled { cursor: default; transform: none; }
+.choice:disabled::after, .quiz-opt:disabled::after {
+  content: "gewählt"; background: #3a4d66; color: #c5d4ef; box-shadow: none;
+}
+.choice.correct, .quiz-opt.correct {
+  background: var(--ok-soft); border-color: var(--ok); color: var(--ok);
+  box-shadow: 0 0 0 2px rgba(61,255,154,.4);
+}
+.choice.correct::before, .quiz-opt.correct::before { content: "✓"; color: var(--ok); }
+.choice.correct::after, .quiz-opt.correct::after { content: "RICHTIG"; background: var(--ok); color: #041018; }
+.choice.wrong, .quiz-opt.wrong {
+  background: var(--bad-soft); border-color: var(--bad); color: #ffb3c0;
+  box-shadow: 0 0 0 2px rgba(255,77,109,.35);
+}
+.choice.wrong::before, .quiz-opt.wrong::before { content: "✗"; color: var(--bad); }
+.choice.wrong::after, .quiz-opt.wrong::after { content: "FALSCH"; background: var(--bad); color: #fff; }
+.sortable { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.sortable li {
+  background: #0a1324; border: 1px solid var(--line); border-radius: 4px; padding: 12px;
+  display: flex; gap: 10px; align-items: center; cursor: grab; user-select: none;
+  font-family: var(--mono); font-size: 13px;
+}
+.sortable li.dragging { opacity: .55; border-color: var(--accent); }
+.handle { color: var(--accent2); font-weight: 800; }
+.dropzone {
+  min-height: 64px; border: 2px dashed #3a4d6d; border-radius: 4px; padding: 10px;
+  background: #09111f; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+}
+.token {
+  background: #132038; border: 1px solid var(--line); border-radius: 4px;
+  padding: 7px 12px; cursor: grab; font-weight: 700; user-select: none;
+  font-family: var(--mono); font-size: 12px; color: var(--accent);
+}
+.token.used { opacity: .35; pointer-events: none; }
+.final {
+  background: linear-gradient(180deg, #0f1b30, #0a1424);
+  border: 1px solid rgba(184,255,60,.35);
+}
+textarea, .sql-editor {
+  width: 100%; min-height: 110px; border-radius: 4px;
+  border: 1px solid var(--line); background: #050a12; color: var(--accent2);
+  padding: 12px; font-family: var(--mono); font-size: 14px; resize: vertical;
+  box-shadow: inset 0 0 0 1px rgba(0,232,255,.08);
+}
+.tiny { color: var(--muted); font-size: 13px; font-family: var(--mono); }
+.navdots { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.navdots a {
+  width: 30px; height: 30px; border-radius: 4px; display: grid; place-items: center;
+  text-decoration: none; color: var(--accent); background: var(--accent-soft);
+  border: 1px solid rgba(0,232,255,.25); font-size: 12px; font-weight: 800; font-family: var(--mono);
+}
+.order-block {
+  border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; margin: 14px 0;
+  background: #09111f;
+}
+.order-block h3 { margin-top: 0; }
+.lab-stage {
+  border: 1px solid var(--line); border-radius: var(--radius); padding: 14px;
+  background: #09111f;
+}
+.lab-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.lab-step-btn {
+  border: 1px solid var(--line); background: #0d182b; border-radius: 4px;
+  padding: 7px 12px; font-weight: 700; cursor: pointer; font-size: 12px;
+  color: var(--ink); font-family: var(--mono);
+}
+.lab-step-btn.active { background: var(--accent); color: #041018; border-color: var(--accent); }
+.lab-step-btn.done { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
+.lab-scene { display: none; }
+.lab-scene.active { display: block; }
+.lab-tables {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px; margin: 12px 0; position: relative;
+}
+.lab-tables .mini h4 { margin: 0 0 6px; font-size: 13px; font-family: var(--mono); color: var(--accent); }
+.lab-tables table.data { margin: 0; font-size: 12px; }
+.lab-tables table.data tr { transition: background .35s, opacity .55s, transform .55s; }
+.lab-tables table.data tr.mark-parent td {
+  background: rgba(0,232,255,.18); outline: 2px solid var(--pk);
+  animation: throb 1s ease infinite alternate;
+}
+.lab-tables table.data tr.mark-child td {
+  background: rgba(255,122,24,.2); outline: 2px solid var(--fk);
+  animation: throb 1s ease infinite alternate;
+}
+.lab-tables table.data tr.orphan td {
+  background: var(--bad-soft); outline: 2px dashed var(--bad);
+  animation: shake .45s ease 2;
+}
+.lab-tables table.data tr.ghosting { opacity: 0; transform: translateX(18px) scale(.98); }
+.lab-tables table.data tr.appearing { animation: rowIn .7s ease; }
+.lab-tables table.data tr.searching td { background: var(--warn-soft); animation: scan .7s ease 2; }
+.lab-tables table.data tr.join-left td { background: rgba(0,232,255,.2); outline: 2px solid var(--accent); }
+.lab-tables table.data tr.join-right td { background: rgba(184,255,60,.16); outline: 2px solid var(--accent2); }
+.lab-tables table.data tr.join-match td {
+  background: rgba(255,61,180,.18); outline: 2px solid var(--magenta);
+  animation: throb .6s ease 2;
+}
+.lab-tables table.data td.broken {
+  color: var(--bad); text-decoration: line-through; font-weight: 800;
+}
+@keyframes throb { from { filter: brightness(1); } to { filter: brightness(1.2); } }
+@keyframes shake {
+  0%,100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+@keyframes scan {
+  0%,100% { background: rgba(255,200,87,.15); }
+  50% { background: rgba(255,200,87,.4); }
+}
+@keyframes rowIn {
+  from { opacity: 0; transform: translateY(-10px); background: var(--ok-soft); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.beam {
+  position: absolute; height: 3px; border-radius: 999px; pointer-events: none;
+  background: linear-gradient(90deg, var(--pk), var(--fk));
+  transform-origin: left center; z-index: 5;
+  box-shadow: 0 0 12px rgba(0,232,255,.8);
+  animation: beamPulse .9s ease forwards;
+}
+@keyframes beamPulse {
+  0% { opacity: 0; transform: scaleX(.2); }
+  40% { opacity: 1; transform: scaleX(1); }
+  100% { opacity: .3; transform: scaleX(1); }
+}
+.story {
+  background: #050a12; color: #cde7ff; border-radius: 4px; padding: 12px 14px;
+  font-family: var(--mono); font-size: 13px; min-height: 72px; white-space: pre-wrap;
+  margin: 10px 0; border: 1px solid var(--line);
+}
+.story .ok { color: var(--ok); }
+.story .bad { color: var(--bad); }
+.story .info { color: var(--accent); }
+.predict {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0;
+}
+@media (max-width: 720px) { .predict { grid-template-columns: 1fr; } }
+.predict button {
+  border: 2px solid rgba(0,232,255,.5); border-radius: 6px; padding: 14px 16px;
+  background: linear-gradient(180deg, #15263d, #0e1a2e);
+  cursor: pointer; font-weight: 700; text-align: left; color: var(--ink);
+  font-family: var(--mono); font-size: 13px;
+  box-shadow: 0 0 0 1px rgba(0,232,255,.12), 0 8px 18px rgba(0,0,0,.3);
+  transition: border-color .15s, box-shadow .15s, transform .12s;
+}
+.predict button:hover {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(0,232,255,.35), 0 0 22px rgba(0,232,255,.15);
+  transform: translateY(-1px);
+}
+.predict button.picked-ok { border-color: var(--ok); background: var(--ok-soft); }
+.predict button.picked-bad { border-color: var(--bad); background: var(--bad-soft); }
+.predict button.right { box-shadow: 0 0 0 2px var(--ok); }
+.predict button.wrong { box-shadow: 0 0 0 2px var(--bad); }
+.lab-caption {
+  font-size: 13px; color: #b8eaff; background: var(--accent-soft);
+  border-radius: 4px; padding: 10px 12px; margin: 8px 0 0; font-family: var(--mono);
+}
+.sql-panel {
+  display: grid; grid-template-columns: 1.15fr .85fr; gap: 16px;
+}
+@media (max-width: 1100px) { .sql-panel { grid-template-columns: 1fr; } }
+.sql-task {
+  border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; margin: 14px 0;
+  background: #09111f;
+}
+.sql-task h3 { margin-top: 0; font-family: var(--mono); color: var(--accent2); }
+.schema-board {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px; margin: 12px 0 16px;
+}
+.schema-card {
+  border: 1px solid var(--line); border-radius: 6px; background: #09111f;
+  overflow: hidden;
+}
+.schema-card header {
+  font-family: var(--mono); font-size: 13px; font-weight: 700;
+  padding: 8px 10px; background: #152038; color: var(--accent);
+  border-bottom: 1px solid var(--line); letter-spacing: .04em;
+}
+.schema-card ul {
+  list-style: none; margin: 0; padding: 6px 0; font-family: var(--mono); font-size: 12px;
+}
+.schema-card li {
+  padding: 5px 10px; border-bottom: 1px solid rgba(36,49,73,.7); color: #c5d4ef;
+}
+.schema-card li:last-child { border-bottom: 0; }
+.schema-card .col-pk { color: var(--pk); }
+.schema-card .col-fk { color: var(--fk); }
+.sql-result {
+  border: 1px solid rgba(184,255,60,.3); border-radius: 4px; padding: 10px;
+  background: #07120f; min-height: 80px;
+}
+.sql-result h4 { margin: 0 0 8px; color: var(--accent2); font-family: var(--mono); font-size: 12px; }
+.sql-step {
+  font-family: var(--mono); font-size: 12px; color: var(--muted); margin: 6px 0;
+}
+.sql-step.on { color: var(--accent); }
+.kbd {
+  font-family: var(--mono); background: #152038; border: 1px solid var(--line);
+  padding: 1px 6px; border-radius: 3px; color: var(--accent2);
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="topbar-inner">
+      <div class="meta">
+        <div class="pills">
+          <span class="pill">J1 · Datenbanken</span>
+          <span class="pill">90 Min</span>
+          <span class="pill">Fitnessstudio-DB</span>
+          <span class="pill">WIDE · TECH</span>
+        </div>
+        <div class="tiny">SCORE_LOCAL // autosave</div>
+      </div>
+      <div class="scoreline">
+        <div class="bar"><span id="scoreBar"></span></div>
+        <div class="scoretext" id="scoreText">0 / 50</div>
+      </div>
+      <div class="navdots">
+        <a href="#s1">1</a><a href="#s2">2</a><a href="#s3">3</a><a href="#s4">4</a>
+        <a href="#s5">5</a><a href="#s6">6</a><a href="#s7">7</a><a href="#s8">8</a><a href="#s9">9</a>
+      </div>
+    </div>
+  </div>
+
+  <h1>DB-Wiederholung: Tabellen verbinden &amp; referentielle Integrität <span class="tag">v2.1</span></h1>
+  <p class="lead">Modell → Daten → Integrität → SQL über mehrere Tabellen. Auf großen Screens: breites Layout, starke Kontraste. Am Ende verknüpfst du Tabellen mit WHERE (FK = PK) – und siehst die Paarbildung Zeile für Zeile animiert.</p>
+
+  <div class="toc">
+    <a href="#s1"><div class="n">01 · 7 Min</div><div>Begriffs-Memory</div></a>
+    <a href="#s2"><div class="n">02 · 10 Min</div><div>ERM zum Anklicken</div></a>
+    <a href="#s3"><div class="n">03 · 10 Min</div><div>Daten-Spurensuche</div></a>
+    <a href="#s4"><div class="n">04 · 8 Min</div><div>Eltern, Kind, Pfeile</div></a>
+    <a href="#s5"><div class="n">05 · 15 Min</div><div>Integritäts-Labor</div></a>
+    <a href="#s6"><div class="n">06 · 12 Min</div><div>Reihenfolge &amp; Quiz</div></a>
+    <a href="#s7"><div class="n">07 · 6 Min</div><div>Fallgeschichten</div></a>
+    <a href="#s8"><div class="n">08 · 16 Min</div><div>SQL · WHERE-Verknüpfung</div></a>
+    <a href="#s9"><div class="n">09 · 6 Min</div><div>Merksatz &amp; Score</div></a>
+  </div>
+
+  <section class="card" id="s1">
+    <h2>1 · Begriffs-Memory</h2>
+    <p>Finde die passenden Paare. Klicke zwei Karten hintereinander.</p>
+    <div class="hint">TIP: Begriff ↔ Erklärung</div>
+    <div class="memory" id="memory"></div>
+    <div class="feedback" id="memFb"></div>
+  </section>
+
+  <section class="card" id="s2">
+    <h2>2 · ERM zum Anklicken</h2>
+    <p>Klicke eine Tabelle. Verbundene Tabellen und Linien leuchten auf.</p>
+    <div class="erm">
+      <svg viewBox="0 0 980 420" role="img" aria-label="ERM Fitnessstudio">
+        <defs>
+          <!-- Krähenfuß wie im Tafelbild: | ———< -->
+          <marker id="crowOne" markerWidth="10" markerHeight="18" refX="3" refY="9" orient="auto" markerUnits="userSpaceOnUse">
+            <line x1="3" y1="2" x2="3" y2="16" stroke="#9aabb8" stroke-width="2"/>
+          </marker>
+          <marker id="crowOneOn" markerWidth="10" markerHeight="18" refX="3" refY="9" orient="auto" markerUnits="userSpaceOnUse">
+            <line x1="3" y1="2" x2="3" y2="16" stroke="#00e8ff" stroke-width="2.2"/>
+          </marker>
+          <marker id="crowMany" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto" markerUnits="userSpaceOnUse">
+            <path d="M4,9 L16,2 M4,9 L16,9 M4,9 L16,16" fill="none" stroke="#9aabb8" stroke-width="2" stroke-linecap="round"/>
+          </marker>
+          <marker id="crowManyOn" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto" markerUnits="userSpaceOnUse">
+            <path d="M4,9 L16,2 M4,9 L16,9 M4,9 L16,16" fill="none" stroke="#00e8ff" stroke-width="2.2" stroke-linecap="round"/>
+          </marker>
+        </defs>
+
+        <!-- PK → FK, Krähenfuß am Kind (n): Form | ———< -->
+        <path id="l1" class="linkline" d="M220,96 H280 V246 H340"/>
+        <!-- kurse.kurs_id → teilnahmen.FK_kurs_id: rechts am Kasten vorbei, von rechts in die FK-Zeile -->
+        <path id="l2" class="linkline" d="M560,126 H720 V396 H690"/>
+        <path id="l3" class="linkline" d="M740,96 H710 V374 H690"/>
+
+        <g class="entity" data-id="trainer" transform="translate(40,40)">
+          <rect width="180" height="150" rx="6" fill="#10263a" stroke="#00e8ff"/>
+          <text x="14" y="28" font-size="18" font-weight="700" fill="#00e8ff" font-family="IBM Plex Mono, monospace">trainer</text>
+          <text x="14" y="56" font-size="14" fill="#e8f0ff"><tspan fill="#00e8ff" font-weight="700">PK</tspan>  trainer_id</text>
+          <text x="14" y="80" font-size="14" fill="#c5d4ef">vorname</text>
+          <text x="14" y="104" font-size="14" fill="#c5d4ef">nachname</text>
+          <text x="14" y="128" font-size="14" fill="#c5d4ef">spezialgebiet</text>
+        </g>
+        <g class="entity" data-id="kurse" transform="translate(340,70)">
+          <rect width="220" height="190" rx="6" fill="#2a1a10" stroke="#ff7a18"/>
+          <text x="14" y="28" font-size="18" font-weight="700" fill="#ff7a18" font-family="IBM Plex Mono, monospace">kurse</text>
+          <text x="14" y="56" font-size="14" fill="#e8f0ff"><tspan fill="#00e8ff" font-weight="700">PK</tspan>  kurs_id</text>
+          <text x="14" y="80" font-size="14" fill="#c5d4ef">name</text>
+          <text x="14" y="104" font-size="14" fill="#c5d4ef">wochentag</text>
+          <text x="14" y="128" font-size="14" fill="#c5d4ef">uhrzeit</text>
+          <text x="14" y="152" font-size="14" fill="#c5d4ef">max_teilnehmer</text>
+          <text x="14" y="176" font-size="14" fill="#e8f0ff"><tspan fill="#ff7a18" font-weight="700">FK</tspan>  FK_trainer_id</text>
+        </g>
+        <g class="entity" data-id="mitglieder" transform="translate(740,40)">
+          <rect width="200" height="170" rx="6" fill="#10263a" stroke="#00e8ff"/>
+          <text x="14" y="28" font-size="18" font-weight="700" fill="#00e8ff" font-family="IBM Plex Mono, monospace">mitglieder</text>
+          <text x="14" y="56" font-size="14" fill="#e8f0ff"><tspan fill="#00e8ff" font-weight="700">PK</tspan>  mitglied_id</text>
+          <text x="14" y="80" font-size="14" fill="#c5d4ef">vorname</text>
+          <text x="14" y="104" font-size="14" fill="#c5d4ef">nachname</text>
+          <text x="14" y="128" font-size="14" fill="#c5d4ef">geburtsdatum</text>
+          <text x="14" y="152" font-size="14" fill="#c5d4ef">eintritt</text>
+        </g>
+        <g class="entity" data-id="teilnahmen" transform="translate(430,320)">
+          <rect width="260" height="90" rx="6" fill="#2a1a10" stroke="#ff7a18"/>
+          <text x="14" y="28" font-size="18" font-weight="700" fill="#ff7a18" font-family="IBM Plex Mono, monospace">teilnahmen</text>
+          <text x="14" y="54" font-size="14" fill="#e8f0ff"><tspan fill="#ff7a18" font-weight="700">FK</tspan>  FK_mitglied_id</text>
+          <text x="14" y="76" font-size="14" fill="#e8f0ff"><tspan fill="#ff7a18" font-weight="700">FK</tspan>  FK_kurs_id</text>
+        </g>
+      </svg>
+    </div>
+    <p class="tiny" id="ermInfo">Noch keine Tabelle gewählt.</p>
+    <div class="grid2" style="margin-top:12px">
+      <div>
+        <h3>Welche Aussage stimmt?</h3>
+        <button class="choice" data-q="erm1" data-ok="1">kurse ist Kindtabelle von trainer, weil FK_trainer_id auf trainer_id zeigt.</button>
+        <button class="choice" data-q="erm1" data-ok="0">trainer ist Kindtabelle von kurse.</button>
+        <button class="choice" data-q="erm1" data-ok="0">teilnahmen hat keinen Bezug zu kurse.</button>
+        <div class="feedback" data-fb="erm1"></div>
+      </div>
+      <div>
+        <h3>Wozu dient die Tabelle teilnahmen?</h3>
+        <button class="choice" data-q="erm2" data-ok="1">Sie verbindet mitglieder und kurse (n:m): wer ist in welchem Kurs?</button>
+        <button class="choice" data-q="erm2" data-ok="0">Sie speichert nur Trainer-Namen.</button>
+        <button class="choice" data-q="erm2" data-ok="0">Sie ersetzt die Tabelle kurse.</button>
+        <div class="feedback" data-fb="erm2"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="s3">
+    <h2>3 · Daten-Spurensuche</h2>
+    <p>Klicke einen <strong style="color:var(--fk)">orangenen Fremdschlüssel</strong>. Die passende Primärschlüssel-Zeile leuchtet auf – die Verbindung wird unten groß angezeigt.</p>
+    <div class="trace-banner" id="traceInfo">
+      <span>Klicke z.&nbsp;B. in <span class="trace-fk">kurse.FK_trainer_id</span> …</span>
+    </div>
+    <div class="grid2 trace-board" id="traceBoard">
+      <div>
+        <h3 class="tbl-title">trainer <span class="badge pk">PK</span></h3>
+        <table class="data" id="tblTrainer"><thead><tr><th>trainer_id</th><th>vorname</th><th>nachname</th><th>spezialgebiet</th></tr></thead><tbody></tbody></table>
+        <h3 class="tbl-title">kurse <span class="badge fk">FK</span></h3>
+        <table class="data" id="tblKurse"><thead><tr><th>kurs_id</th><th>name</th><th>FK_trainer_id</th></tr></thead><tbody></tbody></table>
+      </div>
+      <div>
+        <h3 class="tbl-title">mitglieder <span class="badge pk">PK</span></h3>
+        <table class="data" id="tblMitglieder"><thead><tr><th>mitglied_id</th><th>vorname</th><th>nachname</th></tr></thead><tbody></tbody></table>
+        <h3 class="tbl-title">teilnahmen <span class="badge fk">FK</span></h3>
+        <table class="data" id="tblTeilnahmen"><thead><tr><th>FK_mitglied_id</th><th>FK_kurs_id</th><th>anmeldedatum</th></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+    <h3>Schnellcheck</h3>
+    <p>Welcher Trainer leitet den Kurs „Kraft Basic“?</p>
+    <div class="row">
+      <button class="quiz-opt" data-q="trace1" data-ok="0">Sara Klein</button>
+      <button class="quiz-opt" data-q="trace1" data-ok="1">Tom Berger</button>
+      <button class="quiz-opt" data-q="trace1" data-ok="0">Lina Hoffmann</button>
+    </div>
+    <div class="feedback" data-fb="trace1"></div>
+    <p>Wer ist in den Beispieldaten für Kurs 1 angemeldet?</p>
+    <div class="row">
+      <button class="quiz-opt" data-q="trace2b" data-ok="1">nur Emma Schneider (mitglied_id = 1)</button>
+      <button class="quiz-opt" data-q="trace2b" data-ok="0">Emma und Noah</button>
+      <button class="quiz-opt" data-q="trace2b" data-ok="0">Mia Weber</button>
+    </div>
+    <div class="feedback" data-fb="trace2b"></div>
+  </section>
+
+  <section class="card" id="s4">
+    <h2>4 · Eltern, Kind und Pfeile zuordnen</h2>
+    <p>Ziehe die Tokens in die richtigen Felder.</p>
+    <div class="grid2">
+      <div>
+        <h3>Beziehung trainer → kurse</h3>
+        <p>Elterntabelle</p>
+        <div class="dropzone" data-slot="parent1" data-accept="trainer"></div>
+        <p>Kindtabelle</p>
+        <div class="dropzone" data-slot="child1" data-accept="kurse"></div>
+        <p>Verbindung</p>
+        <div class="dropzone" data-slot="link1" data-accept="FK_trainer_id → trainer_id"></div>
+      </div>
+      <div>
+        <h3>Beziehung mitglieder ↔ kurse über teilnahmen</h3>
+        <p>Brückentabelle</p>
+        <div class="dropzone" data-slot="bridge" data-accept="teilnahmen"></div>
+        <p>FK auf mitglieder</p>
+        <div class="dropzone" data-slot="fkM" data-accept="FK_mitglied_id"></div>
+        <p>FK auf kurse</p>
+        <div class="dropzone" data-slot="fkK" data-accept="FK_kurs_id"></div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:12px" id="tokenBank"></div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn" id="checkDrop">Zuordnung prüfen</button>
+      <button class="btn ghost" id="resetDrop">Reset</button>
+    </div>
+    <div class="feedback" id="dropFb"></div>
+  </section>
+
+  <section class="card" id="s5">
+    <h2>5 · Integritäts-Labor · Vorhersagen &amp; Animation</h2>
+    <p>Erst vorhersagen (OK / BLOCKIERT), dann die Tabellen-Animation ansehen.</p>
+    <div class="lab-stage">
+      <div class="lab-nav" id="labNav"></div>
+      <div id="labScenes"></div>
+      <div class="lab-caption" id="labCaption">Szene 1 wählen → Tabellen lesen → vorhersagen → animieren.</div>
+    </div>
+    <div class="feedback" id="labFb"></div>
+  </section>
+
+  <section class="card" id="s6">
+    <h2>6 · Einfüge- / Lösch-Reihenfolge &amp; Quiz</h2>
+    <p>Oben = zuerst. Eltern vor Kindern – beim Löschen umgekehrt.</p>
+
+    <div class="order-block">
+      <h3>A · Neue Trainerin, neuer Kurs, Anmeldung</h3>
+      <p class="tiny">Lena → Pilates Start → Emma meldet sich an</p>
+      <ul class="sortable" id="orderA">
+        <li draggable="true" data-ord="2"><span class="handle">::</span> Kurs „Pilates Start“ einfügen (FK_trainer_id = Lena)</li>
+        <li draggable="true" data-ord="3"><span class="handle">::</span> Teilnahme Emma → Pilates Start einfügen</li>
+        <li draggable="true" data-ord="1"><span class="handle">::</span> Trainerin Lena einfügen</li>
+      </ul>
+      <div class="row" style="margin-top:10px"><button class="btn" data-order="orderA" data-ans="1,2,3" data-pts="2">Check A</button></div>
+      <div class="feedback" data-ofb="orderA"></div>
+    </div>
+
+    <div class="order-block">
+      <h3>B · Nur Anmeldung in bestehendem Kurs</h3>
+      <p class="tiny">Noah → Kraft Basic (beide existieren)</p>
+      <ul class="sortable" id="orderB">
+        <li draggable="true" data-ord="2"><span class="handle">::</span> Teilnahme Noah → Kraft Basic einfügen</li>
+        <li draggable="true" data-ord="1"><span class="handle">::</span> Prüfen: mitglied_id und kurs_id existieren bereits</li>
+        <li draggable="true" data-ord="3"><span class="handle">::</span> Fertig – kein neuer Trainer nötig</li>
+      </ul>
+      <div class="row" style="margin-top:10px"><button class="btn" data-order="orderB" data-ans="1,2,3" data-pts="2">Check B</button></div>
+      <div class="feedback" data-ofb="orderB"></div>
+    </div>
+
+    <div class="order-block">
+      <h3>C · Ava + Kraft Pro bei Tom (Tom existiert)</h3>
+      <ul class="sortable" id="orderC">
+        <li draggable="true" data-ord="3"><span class="handle">::</span> Teilnahme Ava → Kraft Pro</li>
+        <li draggable="true" data-ord="1"><span class="handle">::</span> Mitglied Ava einfügen</li>
+        <li draggable="true" data-ord="2"><span class="handle">::</span> Kurs „Kraft Pro“ mit FK_trainer_id = Tom einfügen</li>
+        <li draggable="true" data-ord="0"><span class="handle">::</span> Trainer Tom nochmals neu anlegen</li>
+      </ul>
+      <div class="row" style="margin-top:10px"><button class="btn" data-order="orderC" data-ans="1,2,3" data-pts="2" data-ignore="0">Check C (Müll nach unten)</button></div>
+      <div class="feedback" data-ofb="orderC"></div>
+    </div>
+
+    <div class="order-block">
+      <h3>D · Sara löschen ohne Integritätsbruch</h3>
+      <ul class="sortable" id="orderD">
+        <li draggable="true" data-ord="3"><span class="handle">::</span> Trainerin Sara löschen</li>
+        <li draggable="true" data-ord="1"><span class="handle">::</span> Teilnahmen an Saras Kursen löschen</li>
+        <li draggable="true" data-ord="2"><span class="handle">::</span> Saras Kurse löschen</li>
+      </ul>
+      <div class="row" style="margin-top:10px"><button class="btn" data-order="orderD" data-ans="1,2,3" data-pts="2">Check D</button></div>
+      <div class="feedback" data-ofb="orderD"></div>
+    </div>
+
+    <h3 style="margin-top:18px">Mini-Quiz</h3>
+    <p>Warum keinen Kurs vor dem Trainer einfügen?</p>
+    <button class="choice" data-q="q1" data-ok="1">Weil FK_trainer_id einen existierenden trainer_id-Wert braucht</button>
+    <button class="choice" data-q="q1" data-ok="0">Weil Kurse immer mehr Speicher brauchen</button>
+    <button class="choice" data-q="q1" data-ok="0">Weil Trainer keine Primärschlüssel haben</button>
+    <div class="feedback" data-fb="q1"></div>
+    <p>Mitglied mit Anmeldungen löschen – was zuerst?</p>
+    <button class="choice" data-q="q2" data-ok="1">Zuerst die Kindzeilen in teilnahmen, dann das Mitglied</button>
+    <button class="choice" data-q="q2" data-ok="0">Zuerst das Mitglied, die Teilnahmen reparieren sich selbst</button>
+    <button class="choice" data-q="q2" data-ok="0">Zuerst alle Trainer löschen</button>
+    <div class="feedback" data-fb="q2"></div>
+  </section>
+
+  <section class="card" id="s7">
+    <h2>7 · Fallgeschichten</h2>
+    <div class="grid2">
+      <div>
+        <h3>Fall A</h3>
+        <p>Mia wird gelöscht, teilnahmen hat noch FK_mitglied_id = 3.</p>
+        <button class="choice" data-q="f1" data-ok="0">Unkritisch</button>
+        <button class="choice" data-q="f1" data-ok="1">Verbleibende Teilnahmen zeigen auf gelöschten PK → Integrität verletzt</button>
+        <button class="choice" data-q="f1" data-ok="0">Teilnahmen werden zu Primärschlüsseln</button>
+        <div class="feedback" data-fb="f1"></div>
+      </div>
+      <div>
+        <h3>Fall B</h3>
+        <p>trainer_id 2 → 20, kurse hat noch FK = 2.</p>
+        <button class="choice" data-q="f2" data-ok="1">Änderungsanomalie: FK zeigt ins Leere</button>
+        <button class="choice" data-q="f2" data-ok="0">Verbessert die Performance</button>
+        <button class="choice" data-q="f2" data-ok="0">FK ändert sich immer automatisch</button>
+        <div class="feedback" data-fb="f2"></div>
+      </div>
+    </div>
+    <h3>Fall C · Reparatur</h3>
+    <p>Kurs mit FK_trainer_id = 99 speichern.</p>
+    <button class="choice" data-q="f3" data-ok="0">Zuerst Kurs, Trainer später</button>
+    <button class="choice" data-q="f3" data-ok="1">Zuerst Trainer 99 (oder existierende ID), dann Kurs</button>
+    <button class="choice" data-q="f3" data-ok="0">FK einfach weglassen ist immer gleichwertig</button>
+    <div class="feedback" data-fb="f3"></div>
+  </section>
+
+  <section class="card" id="s8">
+    <h2>8 · SQL über mehrere Tabellen · WHERE-Verknüpfung</h2>
+    <p>Tippe die Abfragen selbst. Mehrere Tabellen in <span class="kbd">FROM</span>, Verknüpfung in <span class="kbd">WHERE</span> über <strong>FK = PK</strong>. Erst bei korrekter Abfrage erscheint das Ergebnis. <span class="kbd">Verknüpfung animieren</span> zeigt den Abgleich an den Daten (ohne Lösungstext).</p>
+
+    <h3>Schema · Tabellen &amp; Spalten</h3>
+    <div class="schema-board" aria-label="Datenbankschema">
+      <div class="schema-card">
+        <header>trainer</header>
+        <ul>
+          <li class="col-pk">PK · trainer_id</li>
+          <li>vorname</li>
+          <li>nachname</li>
+          <li>spezialgebiet</li>
+        </ul>
+      </div>
+      <div class="schema-card">
+        <header>kurse</header>
+        <ul>
+          <li class="col-pk">PK · kurs_id</li>
+          <li>name</li>
+          <li>wochentag</li>
+          <li>uhrzeit</li>
+          <li>max_teilnehmer</li>
+          <li class="col-fk">FK · FK_trainer_id</li>
+        </ul>
+      </div>
+      <div class="schema-card">
+        <header>mitglieder</header>
+        <ul>
+          <li class="col-pk">PK · mitglied_id</li>
+          <li>vorname</li>
+          <li>nachname</li>
+          <li>geburtsdatum</li>
+          <li>eintritt</li>
+        </ul>
+      </div>
+      <div class="schema-card">
+        <header>teilnahmen</header>
+        <ul>
+          <li class="col-fk">FK · FK_mitglied_id</li>
+          <li class="col-fk">FK · FK_kurs_id</li>
+          <li>anmeldedatum</li>
+        </ul>
+      </div>
+    </div>
+    <div class="hint">Tipp: Welche Spalte in der Kindtabelle zeigt auf welche Spalte in der Elterntabelle?</div>
+
+    <div class="sql-task" data-sql="1">
+      <h3>Query 01 · Kurse mit Trainername</h3>
+      <p>Gib für jeden Kurs den Kursnamen und Vor-/Nachname des Trainers aus.</p>
+      <textarea class="sql-editor" id="sql1" spellcheck="false" placeholder="SELECT …&#10;FROM …&#10;WHERE …"></textarea>
+      <div class="row" style="margin-top:10px">
+        <button class="btn ghost" data-sql-anim="1">Verknüpfung animieren</button>
+        <button class="btn" data-sql-run="1">Ausführen &amp; prüfen</button>
+        <button class="btn ghost" data-sql-clear="1">Clear</button>
+      </div>
+      <div class="sql-panel" style="margin-top:12px">
+        <div>
+          <div class="lab-tables" id="sqlAnim1"></div>
+          <div class="story" id="sqlStory1">Animation optional – hilft beim Nachvollziehen von FK → PK.</div>
+        </div>
+        <div class="sql-result">
+          <h4>RESULT SET</h4>
+          <div id="sqlOut1" class="tiny">Noch nichts geprüft.</div>
+        </div>
+      </div>
+      <div class="feedback" id="sqlFb1"></div>
+    </div>
+
+    <div class="sql-task" data-sql="2">
+      <h3>Query 02 · Wer trainiert bei wem? (3 Tabellen)</h3>
+      <p>Liste: Mitglieds-Vorname, Mitglieds-Nachname und Kursname (über teilnahmen).</p>
+      <textarea class="sql-editor" id="sql2" spellcheck="false" placeholder="SELECT …&#10;FROM …&#10;WHERE …&#10;AND …"></textarea>
+      <div class="row" style="margin-top:10px">
+        <button class="btn ghost" data-sql-anim="2">Verknüpfung animieren</button>
+        <button class="btn" data-sql-run="2">Ausführen &amp; prüfen</button>
+        <button class="btn ghost" data-sql-clear="2">Clear</button>
+      </div>
+      <div class="sql-panel" style="margin-top:12px">
+        <div>
+          <div class="lab-tables" id="sqlAnim2"></div>
+          <div class="story" id="sqlStory2">Animation optional.</div>
+        </div>
+        <div class="sql-result">
+          <h4>RESULT SET</h4>
+          <div id="sqlOut2" class="tiny">Noch nichts geprüft.</div>
+        </div>
+      </div>
+      <div class="feedback" id="sqlFb2"></div>
+    </div>
+
+    <div class="sql-task" data-sql="3">
+      <h3>Query 03 · Verknüpfung + zusätzlicher Filter</h3>
+      <p>Nur Kurse von Sara Klein (trainer_id = 1): nur den Kursnamen ausgeben.</p>
+      <textarea class="sql-editor" id="sql3" spellcheck="false" placeholder="SELECT …&#10;FROM …&#10;WHERE …&#10;AND …"></textarea>
+      <div class="row" style="margin-top:10px">
+        <button class="btn ghost" data-sql-anim="3">Verknüpfung animieren</button>
+        <button class="btn" data-sql-run="3">Ausführen &amp; prüfen</button>
+        <button class="btn ghost" data-sql-clear="3">Clear</button>
+      </div>
+      <div class="sql-panel" style="margin-top:12px">
+        <div>
+          <div class="lab-tables" id="sqlAnim3"></div>
+          <div class="story" id="sqlStory3">Animation optional.</div>
+        </div>
+        <div class="sql-result">
+          <h4>RESULT SET</h4>
+          <div id="sqlOut3" class="tiny">Noch nichts geprüft.</div>
+        </div>
+      </div>
+      <div class="feedback" id="sqlFb3"></div>
+    </div>
+
+    <h3>Schnellcheck WHERE-Verknüpfung</h3>
+    <p>Bei <span class="kbd">FROM kurse, trainer</span> – welche Bedingung in WHERE verbindet die Tabellen richtig?</p>
+    <button class="choice" data-q="sqlq" data-ok="1">kurse.FK_trainer_id = trainer.trainer_id</button>
+    <button class="choice" data-q="sqlq" data-ok="0">kurse.kurs_id = trainer.trainer_id</button>
+    <button class="choice" data-q="sqlq" data-ok="0">kurse.name = trainer.nachname</button>
+    <div class="feedback" data-fb="sqlq"></div>
+  </section>
+
+  <section class="card final" id="s9">
+    <h2>9 · Merksatz &amp; Auswertung</h2>
+    <p>Formuliere die Grundregel der referentiellen Integrität in einem Satz. Nutze die Begriffe aus dem Memory und dem Labor – ohne Abschreiben.</p>
+    <textarea id="ownRule" placeholder="Schreibe deinen eigenen Satz …"></textarea>
+    <div class="row" style="margin-top:10px">
+      <button class="btn" id="checkRule">Merksatz prüfen</button>
+    </div>
+    <div class="feedback" id="ruleFb"></div>
+    <div class="hint" id="ruleHint" hidden style="margin-top:16px"></div>
+    <h3 style="margin-top:18px">SCORE</h3>
+    <p id="finalScore" class="lead">Noch keine Auswertung.</p>
+    <div class="row">
+      <button class="btn ghost" id="resetAll">Alles zurücksetzen</button>
+    </div>
+  </section>
+</div>
+<script>
+const MAX = 50;
+const STORE = 'db-ref-int-v3';
+const state = { score: {}, memMatched: 0, lab: {} };
+const $ = (s, el=document) => el.querySelector(s);
+const $$ = (s, el=document) => [...el.querySelectorAll(s)];
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+function save() { localStorage.setItem(STORE, JSON.stringify({score: state.score})); }
+function load() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORE) || '{}');
+    if (raw.score) state.score = raw.score;
+  } catch {}
+}
+function total() { return Object.values(state.score).reduce((a,b)=>a+b,0); }
+function renderScore() {
+  const t = total();
+  $('#scoreText').textContent = `${t} / ${MAX}`;
+  $('#scoreBar').style.width = `${Math.min(100, (t/MAX)*100)}%`;
+  $('#finalScore').textContent = `Du hast ${t} von ${MAX} Punkten. ${t>=40?'Deploy-ready – WHERE-Verknüpfung und Integrität sitzen.':t>=25?'Guter Stand – SQL und Labor noch einmal.':'Fokus auf Spurensuche, Labor und Query 01/02.'}`;
+  save();
+}
+function award(key, pts) {
+  if (state.score[key] === pts) return;
+  state.score[key] = pts;
+  renderScore();
+}
+
+/* Memory */
+const memPairs = [
+  ['Primärschlüssel', 'eindeutige Kennung einer Zeile'],
+  ['Fremdschlüssel', 'Verweis auf einen Primärschlüssel'],
+  ['Elterntabelle', 'Tabelle, die den PK bereitstellt'],
+  ['Kindtabelle', 'Tabelle, die den FK enthält'],
+  ['referentielle Integrität', 'jeder FK zeigt auf einen existierenden PK'],
+  ['Löschanomalie', 'PK wird gelöscht, obwohl FK darauf zeigt'],
+];
+let memItems = [];
+memPairs.forEach(([a,b],i)=>{ memItems.push({text:a, pair:i}); memItems.push({text:b, pair:i}); });
+memItems = memItems.sort(()=>Math.random()-0.5);
+let pick = [];
+memItems.forEach(item=>{
+  const d = document.createElement('button');
+  d.className = 'mem-card'; d.type='button'; d.textContent = item.text; d.dataset.pair = item.pair;
+  d.addEventListener('click', ()=>{
+    if (d.classList.contains('matched') || d.classList.contains('picked') || pick.length===2) return;
+    d.classList.add('picked'); pick.push(d);
+    if (pick.length === 2) {
+      const [x,y] = pick;
+      if (x.dataset.pair === y.dataset.pair) {
+        x.classList.add('matched'); y.classList.add('matched');
+        x.classList.remove('picked'); y.classList.remove('picked'); pick=[];
+        state.memMatched++;
+        $('#memFb').textContent = `Paar ${state.memMatched}/6`;
+        $('#memFb').className = 'feedback ok';
+        if (state.memMatched === 6) { award('mem', 3); $('#memFb').textContent = 'Memory · +3'; }
+      } else {
+        $('#memFb').textContent = 'Mismatch';
+        $('#memFb').className = 'feedback bad';
+        setTimeout(()=>{ x.classList.remove('picked'); y.classList.remove('picked'); pick=[]; }, 450);
+      }
+    }
+  });
+  $('#memory').appendChild(d);
+});
+
+/* ERM */
+const links = {
+  trainer: ['kurse','l1'], kurse: ['trainer','teilnahmen','l1','l2'],
+  mitglieder: ['teilnahmen','l3'], teilnahmen: ['kurse','mitglieder','l2','l3'],
+};
+$$('.entity').forEach(g=>{
+  g.addEventListener('click', ()=>{
+    $$('.entity').forEach(e=>e.classList.remove('active'));
+    $$('.linkline').forEach(l=>l.classList.remove('on'));
+    g.classList.add('active');
+    const id = g.dataset.id;
+    (links[id]||[]).forEach(x=>{
+      const ent = document.querySelector(`.entity[data-id="${x}"]`);
+      if (ent) ent.classList.add('active');
+      const line = document.getElementById(x);
+      if (line) line.classList.add('on');
+    });
+    $('#ermInfo').textContent = ({
+      trainer:'trainer → Eltern für kurse (1:n)',
+      kurse:'kurse → Kind von trainer, Eltern für teilnahmen',
+      mitglieder:'mitglieder → Eltern für teilnahmen',
+      teilnahmen:'teilnahmen → Brücke mitglieder ↔ kurse',
+    })[id];
+    award('ermClick', 1);
+  });
+});
+
+/* Data */
+const DB = {
+  trainer: [
+    {trainer_id:1, vorname:'Sara', nachname:'Klein', spezialgebiet:'Yoga'},
+    {trainer_id:2, vorname:'Tom', nachname:'Berger', spezialgebiet:'Kraft'},
+    {trainer_id:3, vorname:'Lina', nachname:'Hoffmann', spezialgebiet:'Cardio'},
+    {trainer_id:4, vorname:'Paul', nachname:'Frei', spezialgebiet:'Reha'},
+  ],
+  kurse: [
+    {kurs_id:1, name:'Yoga Beginner', FK_trainer_id:1},
+    {kurs_id:2, name:'Yoga Flow', FK_trainer_id:1},
+    {kurs_id:3, name:'Kraft Basic', FK_trainer_id:2},
+    {kurs_id:7, name:'Cardio Mix', FK_trainer_id:3},
+  ],
+  mitglieder: [
+    {mitglied_id:1, vorname:'Emma', nachname:'Schneider'},
+    {mitglied_id:2, vorname:'Noah', nachname:'Müller'},
+    {mitglied_id:3, vorname:'Mia', nachname:'Weber'},
+  ],
+  teilnahmen: [
+    {FK_mitglied_id:1, FK_kurs_id:1, anmeldedatum:'2025-03-01'},
+    {FK_mitglied_id:1, FK_kurs_id:7, anmeldedatum:'2025-03-05'},
+    {FK_mitglied_id:2, FK_kurs_id:3, anmeldedatum:'2025-02-10'},
+  ],
+};
+function fillTable(id, rows, cols, fkCols=[], pkCols=[]) {
+  const tb = document.querySelector(`#${id} tbody`);
+  tb.innerHTML = '';
+  rows.forEach((r)=>{
+    const tr = document.createElement('tr');
+    cols.forEach(c=>{
+      const td = document.createElement('td');
+      td.textContent = r[c];
+      if (fkCols.includes(c)) { td.className='fkcell'; td.dataset.fk=c; td.dataset.val=r[c]; }
+      if (pkCols.includes(c)) td.className='pkcell';
+      tr.appendChild(td);
+    });
+    tb.appendChild(tr);
+  });
+}
+fillTable('tblTrainer', DB.trainer, ['trainer_id','vorname','nachname','spezialgebiet'], [], ['trainer_id']);
+fillTable('tblKurse', DB.kurse, ['kurs_id','name','FK_trainer_id'], ['FK_trainer_id'], ['kurs_id']);
+fillTable('tblMitglieder', DB.mitglieder, ['mitglied_id','vorname','nachname'], [], ['mitglied_id']);
+fillTable('tblTeilnahmen', DB.teilnahmen, ['FK_mitglied_id','FK_kurs_id','anmeldedatum'], ['FK_mitglied_id','FK_kurs_id'], []);
+
+function clearTraceBeams(){
+  const board = $('#traceBoard');
+  if (!board) return;
+  board.querySelectorAll('.beam, .trace-beam-layer').forEach(el=>el.remove());
+}
+function drawTraceBeam(fromEl, toEl){
+  const board = $('#traceBoard');
+  if (!board || !fromEl || !toEl) return;
+  let layer = board.querySelector('.trace-beam-layer');
+  if (!layer) {
+    layer = document.createElement('div');
+    layer.className = 'trace-beam-layer';
+    board.appendChild(layer);
+  }
+  const box = board.getBoundingClientRect();
+  const a = fromEl.getBoundingClientRect();
+  const b = toEl.getBoundingClientRect();
+  const x1 = a.left + a.width/2 - box.left;
+  const y1 = a.top + a.height/2 - box.top;
+  const x2 = b.left + b.width/2 - box.left;
+  const y2 = b.top + b.height/2 - box.top;
+  const len = Math.hypot(x2-x1, y2-y1);
+  const angle = Math.atan2(y2-y1, x2-x1) * 180 / Math.PI;
+  const beam = document.createElement('div');
+  beam.className = 'beam';
+  beam.style.left = x1 + 'px';
+  beam.style.top = y1 + 'px';
+  beam.style.width = len + 'px';
+  beam.style.height = '4px';
+  beam.style.transform = `rotate(${angle}deg)`;
+  beam.style.background = 'linear-gradient(90deg, var(--fk), var(--pk))';
+  layer.appendChild(beam);
+}
+
+document.addEventListener('click', e=>{
+  const td = e.target.closest('#s3 td.fkcell');
+  if (!td) return;
+  $$('#s3 table.data tr').forEach(tr=>tr.classList.remove('hl','hit','flash'));
+  $$('#s3 td.fkcell').forEach(c=>c.classList.remove('trace-active'));
+  clearTraceBeams();
+  const fk = td.dataset.fk; const val = Number(td.dataset.val);
+  td.classList.add('trace-active');
+  const fromRow = td.parentElement;
+  fromRow.classList.add('hl','flash');
+  let targetTable, pk;
+  if (fk === 'FK_trainer_id') { targetTable='#tblTrainer'; pk='trainer_id'; }
+  if (fk === 'FK_mitglied_id') { targetTable='#tblMitglieder'; pk='mitglied_id'; }
+  if (fk === 'FK_kurs_id') { targetTable='#tblKurse'; pk='kurs_id'; }
+  const data = targetTable==='#tblTrainer'?DB.trainer:targetTable==='#tblMitglieder'?DB.mitglieder:DB.kurse;
+  const banner = $('#traceInfo');
+  let found = false;
+  $$(`${targetTable} tbody tr`).forEach((tr,i)=>{
+    if (data[i][pk]===val) {
+      found = true;
+      tr.classList.add('hit','flash');
+      const name = data[i].vorname ? `${data[i].vorname} ${data[i].nachname}` : data[i].name;
+      banner.classList.remove('pop');
+      void banner.offsetWidth;
+      banner.classList.add('pop');
+      banner.innerHTML = `
+        <span class="trace-fk">${fk} = ${val}</span>
+        <span class="trace-arrow">⟶</span>
+        <span class="trace-pk">${pk} = ${val}</span>
+        <span class="trace-arrow">·</span>
+        <span class="trace-name">${name}</span>`;
+      requestAnimationFrame(()=>drawTraceBeam(td, tr.querySelector('td.pkcell') || tr));
+    }
+  });
+  if (!found) {
+    banner.classList.add('pop');
+    banner.innerHTML = `<span class="trace-fk">${fk} = ${val}</span> <span class="trace-arrow">⟶</span> <span style="color:var(--bad)">kein passender PK</span>`;
+  }
+  award('traceUse', 1);
+});
+
+/* Drag drop */
+const tokens = ['trainer','kurse','teilnahmen','FK_trainer_id → trainer_id','FK_mitglied_id','FK_kurs_id'];
+tokens.forEach(t=>{
+  const el = document.createElement('div');
+  el.className='token'; el.draggable=true; el.textContent=t; el.dataset.val=t;
+  el.addEventListener('dragstart', ev=>{ ev.dataTransfer.setData('text/plain', t); });
+  $('#tokenBank').appendChild(el);
+});
+$$('.dropzone').forEach(z=>{
+  z.addEventListener('dragover', ev=>ev.preventDefault());
+  z.addEventListener('drop', ev=>{
+    ev.preventDefault();
+    const val = ev.dataTransfer.getData('text/plain');
+    z.innerHTML='';
+    const chip=document.createElement('div'); chip.className='token'; chip.textContent=val; z.appendChild(chip);
+    z.dataset.filled=val;
+    $$('#tokenBank .token').forEach(t=>{ if(t.dataset.val===val) t.classList.add('used'); });
+  });
+});
+$('#resetDrop').onclick = ()=>{
+  $$('.dropzone').forEach(z=>{ z.innerHTML=''; delete z.dataset.filled; });
+  $$('#tokenBank .token').forEach(t=>t.classList.remove('used'));
+  $('#dropFb').textContent='';
+};
+$('#checkDrop').onclick = ()=>{
+  let ok=0, need=0;
+  $$('.dropzone').forEach(z=>{ need++; if(z.dataset.filled===z.dataset.accept) ok++; });
+  if (ok===need) { $('#dropFb').textContent='OK · +4'; $('#dropFb').className='feedback ok'; award('drop',4); }
+  else { $('#dropFb').textContent=`${ok}/${need}`; $('#dropFb').className='feedback bad'; }
+};
+
+/* Integrity lab */
+const labScenes = [
+  {
+    id:'delBad', title:'1 · Sara löschen?',
+    task:'DELETE FROM trainer WHERE trainer_id = 1\nWelche Kurse zeigen mit FK_trainer_id auf Sara?',
+    predictPrompt:'Was passiert?',
+    okLabel:'BLOCKIERT – Kurse würden ins Leere zeigen',
+    badLabel:'OK – Sara wird einfach gelöscht',
+    answer:'block',
+    explainRight:'Yoga Beginner & Yoga Flow halten FK=1 → Löschanomalie verhindert.',
+    explainWrong:'Solange Kindzeilen existieren, darf der Eltern-PK nicht weg.',
+  },
+  {
+    id:'delOk', title:'2 · Paul löschen?',
+    task:'DELETE FROM trainer WHERE trainer_id = 4\nHat irgendein Kurs FK_trainer_id = 4?',
+    predictPrompt:'Was passiert?',
+    okLabel:'OK – Paul hat keine Kindzeilen',
+    badLabel:'BLOCKIERT – irgendetwas zeigt noch auf Paul',
+    answer:'ok',
+    explainRight:'Kein Kurs referenziert Paul → Löschen erlaubt.',
+    explainWrong:'In kurse stehen 1,1,2,3 – keine 4.',
+  },
+  {
+    id:'insBad', title:'3 · Kurs mit Trainer 99?',
+    task:'INSERT INTO kurse (... FK_trainer_id = 99)\nExistiert trainer_id = 99?',
+    predictPrompt:'Was passiert?',
+    okLabel:'BLOCKIERT – kein Eltern-PK 99',
+    badLabel:'OK – Kurs wird gespeichert',
+    answer:'block',
+    explainRight:'FK ohne PK = Einfügeanomalie → BLOCK.',
+    explainWrong:'Kurs würde auf nicht existierenden Trainer zeigen.',
+  },
+  {
+    id:'insOk', title:'4 · Kurs bei Tom',
+    task:"INSERT INTO kurse (kurs_id=8, name='Kraft Pro', FK_trainer_id=2)",
+    predictPrompt:'Was passiert?',
+    okLabel:'OK – FK 2 trifft Toms PK',
+    badLabel:'BLOCKIERT – Tom fehlt',
+    answer:'ok',
+    explainRight:'FK findet PK → neue Zeile hängt an Tom.',
+    explainWrong:'Tom existiert (trainer_id=2).',
+  },
+];
+function cloneDB(){ return JSON.parse(JSON.stringify(DB)); }
+
+function renderMini(container, data, mode='lab') {
+  const wrap = document.createElement('div');
+  wrap.className = 'lab-tables';
+  if (mode === 'join2') {
+    wrap.innerHTML = `
+      <div class="mini" data-tbl="kurse"><h4>kurse</h4><table class="data"><thead><tr><th>id</th><th>name</th><th>FK</th></tr></thead><tbody></tbody></table></div>
+      <div class="mini" data-tbl="trainer"><h4>trainer</h4><table class="data"><thead><tr><th>id</th><th>Name</th></tr></thead><tbody></tbody></table></div>`;
+  } else if (mode === 'join3') {
+    wrap.innerHTML = `
+      <div class="mini" data-tbl="teilnahmen"><h4>teilnahmen</h4><table class="data"><thead><tr><th>FK_m</th><th>FK_k</th></tr></thead><tbody></tbody></table></div>
+      <div class="mini" data-tbl="mitglieder"><h4>mitglieder</h4><table class="data"><thead><tr><th>id</th><th>Name</th></tr></thead><tbody></tbody></table></div>
+      <div class="mini" data-tbl="kurse"><h4>kurse</h4><table class="data"><thead><tr><th>id</th><th>name</th></tr></thead><tbody></tbody></table></div>`;
+  } else {
+    wrap.innerHTML = `
+      <div class="mini" data-tbl="trainer"><h4>trainer <span class="badge pk">PK</span></h4><table class="data"><thead><tr><th>id</th><th>Name</th></tr></thead><tbody></tbody></table></div>
+      <div class="mini" data-tbl="kurse"><h4>kurse <span class="badge fk">FK</span></h4><table class="data"><thead><tr><th>id</th><th>name</th><th>FK_t</th></tr></thead><tbody></tbody></table></div>
+      <div class="mini" data-tbl="teilnahmen"><h4>teilnahmen</h4><table class="data"><thead><tr><th>FK_m</th><th>FK_k</th></tr></thead><tbody></tbody></table></div>`;
+  }
+  container.appendChild(wrap);
+
+  const put = (name, rows, mapper) => {
+    const tb = wrap.querySelector(`[data-tbl="${name}"] tbody`);
+    if (!tb) return;
+    tb.innerHTML = '';
+    rows.forEach(r=>{
+      const tr = document.createElement('tr');
+      mapper(tr, r);
+      tb.appendChild(tr);
+    });
+  };
+
+  if (mode === 'join2') {
+    put('kurse', data.kurse, (tr,k)=>{
+      tr.dataset.id=k.kurs_id; tr.dataset.fk=k.FK_trainer_id;
+      tr.innerHTML=`<td class="pkcell">${k.kurs_id}</td><td>${k.name}</td><td class="fkcell">${k.FK_trainer_id}</td>`;
+    });
+    put('trainer', data.trainer, (tr,t)=>{
+      tr.dataset.id=t.trainer_id;
+      tr.innerHTML=`<td class="pkcell">${t.trainer_id}</td><td>${t.vorname} ${t.nachname}</td>`;
+    });
+  } else if (mode === 'join3') {
+    put('teilnahmen', data.teilnahmen, (tr,t)=>{
+      tr.dataset.m=t.FK_mitglied_id; tr.dataset.k=t.FK_kurs_id;
+      tr.innerHTML=`<td class="fkcell">${t.FK_mitglied_id}</td><td class="fkcell">${t.FK_kurs_id}</td>`;
+    });
+    put('mitglieder', data.mitglieder, (tr,m)=>{
+      tr.dataset.id=m.mitglied_id;
+      tr.innerHTML=`<td class="pkcell">${m.mitglied_id}</td><td>${m.vorname} ${m.nachname}</td>`;
+    });
+    put('kurse', data.kurse, (tr,k)=>{
+      tr.dataset.id=k.kurs_id;
+      tr.innerHTML=`<td class="pkcell">${k.kurs_id}</td><td>${k.name}</td>`;
+    });
+  } else {
+    put('trainer', data.trainer, (tr,t)=>{
+      tr.dataset.id=t.trainer_id;
+      tr.innerHTML=`<td class="pkcell">${t.trainer_id}</td><td>${t.vorname} ${t.nachname}</td>`;
+    });
+    put('kurse', data.kurse, (tr,k)=>{
+      tr.dataset.id=k.kurs_id; tr.dataset.fk=k.FK_trainer_id;
+      tr.innerHTML=`<td class="pkcell">${k.kurs_id}</td><td>${k.name}</td><td class="fkcell" data-col="FK_trainer_id">${k.FK_trainer_id}</td>`;
+    });
+    put('teilnahmen', data.teilnahmen, (tr,t)=>{
+      tr.dataset.m=t.FK_mitglied_id; tr.dataset.k=t.FK_kurs_id;
+      tr.innerHTML=`<td class="fkcell">${t.FK_mitglied_id}</td><td class="fkcell">${t.FK_kurs_id}</td>`;
+    });
+  }
+  return wrap;
+}
+
+function clearMarks(root) {
+  root.querySelectorAll('tr').forEach(tr=>{
+    tr.classList.remove('mark-parent','mark-child','orphan','ghosting','appearing','searching','join-left','join-right','join-match');
+    tr.querySelectorAll('td').forEach(td=>td.classList.remove('broken'));
+  });
+  root.querySelectorAll('.beam').forEach(b=>b.remove());
+}
+function drawBeam(root, fromEl, toEl) {
+  if (!fromEl || !toEl) return;
+  const box = root.getBoundingClientRect();
+  const a = fromEl.getBoundingClientRect();
+  const b = toEl.getBoundingClientRect();
+  const x1 = a.left + a.width/2 - box.left;
+  const y1 = a.top + a.height/2 - box.top;
+  const x2 = b.left + b.width/2 - box.left;
+  const y2 = b.top + b.height/2 - box.top;
+  const len = Math.hypot(x2-x1, y2-y1);
+  const angle = Math.atan2(y2-y1, x2-x1) * 180 / Math.PI;
+  const beam = document.createElement('div');
+  beam.className='beam';
+  beam.style.left=x1+'px'; beam.style.top=y1+'px'; beam.style.width=len+'px';
+  beam.style.transform=`rotate(${angle}deg)`;
+  root.style.position='relative';
+  root.appendChild(beam);
+}
+function storySet(el, html){ el.innerHTML = html; }
+
+async function runLabAnimation(scene, root, story, data) {
+  clearMarks(root);
+  const tBody = root.querySelector('[data-tbl="trainer"] tbody');
+  const kBody = root.querySelector('[data-tbl="kurse"] tbody');
+  if (scene.id==='delBad') {
+    storySet(story,'<span class="info">1) Sara markieren …</span>');
+    const parent=[...tBody.rows].find(r=>r.dataset.id==='1');
+    parent.classList.add('mark-parent'); await sleep(700);
+    storySet(story,'<span class="info">2) Kindzeilen FK=1 …</span>');
+    const kids=[...kBody.rows].filter(r=>r.dataset.fk==='1');
+    kids.forEach(r=>{ r.classList.add('mark-child'); drawBeam(root,parent,r); });
+    await sleep(1100);
+    storySet(story,'<span class="bad">3) BLOCK · Löschanomalie verhindert</span>');
+    parent.classList.add('orphan');
+    kids.forEach(r=>{ r.classList.add('orphan'); (r.querySelector('[data-col="FK_trainer_id"]')||r.children[2]).classList.add('broken'); });
+    await sleep(800); return;
+  }
+  if (scene.id==='delOk') {
+    storySet(story,'<span class="info">1) Paul + Suche Kindzeilen …</span>');
+    const parent=[...tBody.rows].find(r=>r.dataset.id==='4');
+    parent.classList.add('mark-parent'); await sleep(500);
+    [...kBody.rows].forEach(r=>r.classList.add('searching')); await sleep(900);
+    [...kBody.rows].forEach(r=>r.classList.remove('searching'));
+    storySet(story,'<span class="ok">2) Keine FK=4 → DELETE OK</span>'); await sleep(400);
+    parent.classList.add('ghosting'); await sleep(600); parent.remove();
+    storySet(story,'<span class="ok">3) Paul weg · Integrität OK</span>'); return;
+  }
+  if (scene.id==='insBad') {
+    storySet(story,'<span class="info">1) Ghost-Kurs FK=99 …</span>');
+    const ghost=document.createElement('tr');
+    ghost.innerHTML='<td>8</td><td>Mystery</td><td class="fkcell">99</td>';
+    ghost.classList.add('appearing','mark-child'); kBody.appendChild(ghost); await sleep(700);
+    storySet(story,'<span class="info">2) Suche PK=99 …</span>');
+    [...tBody.rows].forEach(r=>r.classList.add('searching')); await sleep(900);
+    [...tBody.rows].forEach(r=>r.classList.remove('searching'));
+    storySet(story,'<span class="bad">3) BLOCK · Einfügeanomalie</span>');
+    ghost.classList.add('orphan'); ghost.children[2].classList.add('broken'); await sleep(700);
+    ghost.classList.add('ghosting'); await sleep(400); ghost.remove(); return;
+  }
+  if (scene.id==='insOk') {
+    storySet(story,'<span class="info">1) Tom (2) markieren …</span>');
+    const parent=[...tBody.rows].find(r=>r.dataset.id==='2');
+    parent.classList.add('mark-parent'); await sleep(500);
+    storySet(story,'<span class="ok">2) INSERT OK</span>');
+    const tr=document.createElement('tr');
+    tr.dataset.id='8'; tr.dataset.fk='2';
+    tr.innerHTML='<td class="pkcell">8</td><td>Kraft Pro</td><td class="fkcell" data-col="FK_trainer_id">2</td>';
+    tr.classList.add('appearing','mark-child'); kBody.appendChild(tr);
+    drawBeam(root,parent,tr); await sleep(800);
+    storySet(story,'<span class="ok">3) Neue Zeile an Tom gekoppelt</span>');
+  }
+}
+
+function buildLab() {
+  const nav=$('#labNav'), host=$('#labScenes');
+  labScenes.forEach((sc, idx)=>{
+    const btn=document.createElement('button');
+    btn.type='button'; btn.className='lab-step-btn'+(idx===0?' active':'');
+    btn.textContent=sc.title; nav.appendChild(btn);
+    const scene=document.createElement('div');
+    scene.className='lab-scene'+(idx===0?' active':'');
+    scene.innerHTML=`
+      <p><strong>TASK</strong></p>
+      <div class="story info-task"></div>
+      <div class="lab-table-host"></div>
+      <p><strong>${sc.predictPrompt}</strong></p>
+      <div class="predict">
+        <button type="button" data-pick="block">${sc.answer==='block'?sc.okLabel:sc.badLabel}</button>
+        <button type="button" data-pick="ok">${sc.answer==='ok'?sc.okLabel:sc.badLabel}</button>
+      </div>
+      <div class="row">
+        <button class="btn" data-run disabled>Animation starten</button>
+        <button class="btn ghost" data-replay disabled>Replay</button>
+      </div>
+      <div class="story" data-story>Noch keine Vorhersage.</div>
+      <div class="feedback" data-localfb></div>`;
+    const predictBox=scene.querySelector('.predict');
+    scene.querySelector('.info-task').textContent=sc.task;
+    const tableHost=scene.querySelector('.lab-table-host');
+    let tables=renderMini(tableHost, cloneDB());
+    const story=scene.querySelector('[data-story]');
+    const localFb=scene.querySelector('[data-localfb]');
+    const runBtn=scene.querySelector('[data-run]');
+    const replayBtn=scene.querySelector('[data-replay]');
+    let predicted=null, scored=false, busy=false;
+    predictBox.querySelectorAll('button').forEach(b=>{
+      b.addEventListener('click', ()=>{
+        if (busy||scored) return;
+        predicted=b.dataset.pick;
+        predictBox.querySelectorAll('button').forEach(x=>x.classList.remove('picked-ok','picked-bad','right','wrong'));
+        b.classList.add(predicted==='ok'?'picked-ok':'picked-bad');
+        runBtn.disabled=false;
+        story.textContent='Vorhersage gespeichert → Animation starten.';
+      });
+    });
+    async function play(fromReplay=false){
+      if (busy||(!predicted&&!fromReplay)) return;
+      busy=true; runBtn.disabled=true;
+      tableHost.innerHTML='';
+      const fresh=cloneDB();
+      tables=renderMini(tableHost, fresh);
+      const correct=predicted===sc.answer;
+      if (!fromReplay && !scored) {
+        scored=true;
+        predictBox.querySelectorAll('button').forEach(b=>{
+          b.disabled=true;
+          if (b.dataset.pick===sc.answer) b.classList.add('right');
+          if (b.dataset.pick===predicted && !correct) b.classList.add('wrong');
+        });
+        if (correct) { localFb.textContent=sc.explainRight+' · +2'; localFb.className='feedback ok'; award('lab_'+sc.id,2); }
+        else { localFb.textContent=sc.explainWrong; localFb.className='feedback bad'; }
+      }
+      await runLabAnimation(sc, tables, story, fresh);
+      state.lab[sc.id]={animated:true, correct};
+      btn.classList.add('done'); replayBtn.disabled=false; runBtn.disabled=false; busy=false;
+      const done=labScenes.filter(s=>state.lab[s.id]?.animated).length;
+      $('#labCaption').textContent=`${done}/4 Szenen · ${sc.explainRight}`;
+      if (done===4){ $('#labFb').textContent='Labor komplett'; $('#labFb').className='feedback ok'; }
+    }
+    runBtn.addEventListener('click', ()=>play(false));
+    replayBtn.addEventListener('click', ()=>{ predicted=predicted||sc.answer; play(true); });
+    btn.addEventListener('click', ()=>{
+      $$('.lab-step-btn').forEach(b=>b.classList.remove('active'));
+      $$('.lab-scene').forEach(s=>s.classList.remove('active'));
+      btn.classList.add('active'); scene.classList.add('active');
+    });
+    host.appendChild(scene);
+  });
+}
+buildLab();
+
+/* Sortable */
+function enableSortable(list){
+  let dragLi=null;
+  list.querySelectorAll('li').forEach(li=>{
+    li.addEventListener('dragstart', ()=>{ dragLi=li; li.classList.add('dragging'); });
+    li.addEventListener('dragend', ()=>li.classList.remove('dragging'));
+    li.addEventListener('dragover', ev=>{
+      ev.preventDefault();
+      const after=[...list.querySelectorAll('li')].find(x=>{
+        const box=x.getBoundingClientRect();
+        return ev.clientY < box.top + box.height/2;
+      });
+      if (!dragLi) return;
+      if (after) list.insertBefore(dragLi, after); else list.appendChild(dragLi);
+    });
+  });
+}
+$$('.sortable').forEach(enableSortable);
+$$('[data-order]').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const id=btn.dataset.order;
+    const list=document.getElementById(id);
+    const ignore=btn.dataset.ignore;
+    let vals=[...list.querySelectorAll('li')].map(li=>li.dataset.ord);
+    const fb=document.querySelector(`[data-ofb="${id}"]`);
+    let ok=false;
+    if (ignore!==undefined) {
+      const required=btn.dataset.ans.split(',');
+      const without=vals.filter(v=>v!==ignore);
+      ok = without.join(',')===required.join(',') && vals[vals.length-1]===ignore;
+    } else ok = vals.join(',')===btn.dataset.ans;
+    if (ok){ fb.textContent=`OK · +${btn.dataset.pts}`; fb.className='feedback ok'; award(id, Number(btn.dataset.pts)); }
+    else { fb.textContent='Noch nicht.'; fb.className='feedback bad'; }
+  });
+});
+
+/* Choices */
+function bindChoices(){
+  $$('.choice, .quiz-opt').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const q=btn.dataset.q; if(!q) return;
+      $$(`.choice[data-q="${q}"], .quiz-opt[data-q="${q}"]`).forEach(b=>{ b.classList.remove('correct','wrong'); b.disabled=true; });
+      const ok=btn.dataset.ok==='1';
+      btn.classList.add(ok?'correct':'wrong');
+      const fb=document.querySelector(`[data-fb="${q}"]`);
+      const points={erm1:2,erm2:2,trace1:1,trace2b:1,q1:2,q2:2,f1:1,f2:1,f3:1,sqlq:1};
+      if (fb){ fb.textContent=ok?`OK · +${points[q]||2}`:'Nope'; fb.className='feedback '+(ok?'ok':'bad'); }
+      if (ok) award(q, points[q]||2);
+      else $$(`.choice[data-q="${q}"], .quiz-opt[data-q="${q}"]`).forEach(b=>{ if(b.dataset.ok==='1') b.classList.add('correct'); });
+    });
+  });
+}
+bindChoices();
+
+/* SQL section */
+function normSQL(s){
+  return (s||'').toLowerCase()
+    .replace(/--.*$/gm,'')
+    .replace(/\s+/g,' ')
+    .replace(/["'`]/g,'')
+    .replace(/\s*=\s*/g,'=')
+    .replace(/\s*,\s*/g,',')
+    .trim();
+}
+function hasAll(sql, parts){ return parts.every(p => sql.includes(p.toLowerCase().replace(/\s*=\s*/g,'=').replace(/\s+/g,' '))); }
+
+function resultTable(headers, rows){
+  if (!rows.length) return '<em>0 rows</em>';
+  let h='<table class="data"><thead><tr>'+headers.map(x=>`<th>${x}</th>`).join('')+'</tr></thead><tbody>';
+  rows.forEach(r=>{ h+='<tr>'+r.map(c=>`<td>${c}</td>`).join('')+'</tr>'; });
+  return h+'</tbody></table>';
+}
+
+const sqlTries = {1:0, 2:0, 3:0};
+
+$$('[data-sql-clear]').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const id=btn.dataset.sqlClear;
+    $(`#sql${id}`).value='';
+    $(`#sqlOut${id}`).innerHTML='Noch nichts geprüft.';
+    $(`#sqlFb${id}`).textContent='';
+    $(`#sqlAnim${id}`).innerHTML='';
+    $(`#sqlStory${id}`).textContent='Animation optional.';
+  });
+});
+
+async function animateJoin1(){
+  const host=$('#sqlAnim1'); host.innerHTML='';
+  const root=renderMini(host, cloneDB(), 'join2');
+  const story=$('#sqlStory1');
+  const kBody=root.querySelector('[data-tbl="kurse"] tbody');
+  const tBody=root.querySelector('[data-tbl="trainer"] tbody');
+  let n=0;
+  storySet(story,'<span class="info">Für jede Kurszeile: FK lesen → in trainer den passenden PK suchen</span>');
+  await sleep(600);
+  for (const k of [...kBody.rows]) {
+    clearMarks(root);
+    k.classList.add('join-left');
+    const fk=k.dataset.fk;
+    storySet(story,`<span class="info">${k.cells[1].textContent}: FK_trainer_id = ${fk} …</span>`);
+    await sleep(500);
+    const parent=[...tBody.rows].find(r=>r.dataset.id===fk);
+    if (parent) {
+      parent.classList.add('join-right','join-match');
+      k.classList.add('join-match');
+      drawBeam(root, k, parent);
+      n++;
+      storySet(story,`<span class="ok">Treffer → ${k.cells[1].textContent} gehört zu ${parent.cells[1].textContent}</span>`);
+    } else {
+      storySet(story,`<span class="bad">kein PK für FK=${fk}</span>`);
+    }
+    await sleep(850);
+  }
+  storySet(story,`<span class="ok">Animation fertig · ${n} Paare gefunden (Ergebnis erst nach korrekter Abfrage)</span>`);
+}
+
+async function animateJoin2(){
+  const host=$('#sqlAnim2'); host.innerHTML='';
+  const root=renderMini(host, cloneDB(), 'join3');
+  const story=$('#sqlStory2');
+  const tn=root.querySelector('[data-tbl="teilnahmen"] tbody');
+  const mb=root.querySelector('[data-tbl="mitglieder"] tbody');
+  const kb=root.querySelector('[data-tbl="kurse"] tbody');
+  let n=0;
+  storySet(story,'<span class="info">Brücke teilnahmen: erst Mitglied-PK, dann Kurs-PK</span>');
+  await sleep(500);
+  for (const row of [...tn.rows]) {
+    clearMarks(root);
+    row.classList.add('join-left');
+    const m=row.dataset.m, k=row.dataset.k;
+    storySet(story,`<span class="info">Teilnahme: FK_mitglied=${m}, FK_kurs=${k}</span>`);
+    await sleep(450);
+    const mem=[...mb.rows].find(r=>r.dataset.id===m);
+    const kurs=[...kb.rows].find(r=>r.dataset.id===k);
+    if (mem) { mem.classList.add('join-right','join-match'); drawBeam(root,row,mem); }
+    await sleep(450);
+    if (kurs) { kurs.classList.add('join-match'); drawBeam(root,row,kurs); }
+    if (mem && kurs) {
+      n++;
+      storySet(story,`<span class="ok">${mem.cells[1].textContent} → ${kurs.cells[1].textContent}</span>`);
+    }
+    await sleep(800);
+  }
+  storySet(story,`<span class="ok">Animation fertig · ${n} Verknüpfungen (Ergebnis erst nach korrekter Abfrage)</span>`);
+}
+
+async function animateJoin3(){
+  const host=$('#sqlAnim3'); host.innerHTML='';
+  const root=renderMini(host, cloneDB(), 'join2');
+  const story=$('#sqlStory3');
+  const kBody=root.querySelector('[data-tbl="kurse"] tbody');
+  const tBody=root.querySelector('[data-tbl="trainer"] tbody');
+  let n=0;
+  const sara=[...tBody.rows].find(r=>r.dataset.id==='1');
+  storySet(story,'<span class="info">Verknüpfen und zusätzlich nur trainer_id = 1 behalten</span>');
+  sara.classList.add('join-right'); await sleep(600);
+  for (const k of [...kBody.rows]) {
+    clearMarks(root); sara.classList.add('join-right');
+    k.classList.add('join-left');
+    await sleep(400);
+    if (k.dataset.fk==='1') {
+      k.classList.add('join-match'); sara.classList.add('join-match');
+      drawBeam(root,k,sara);
+      n++;
+      storySet(story,`<span class="ok">behalten: ${k.cells[1].textContent}</span>`);
+    } else {
+      k.classList.add('orphan');
+      storySet(story,`<span class="bad">herausfiltern: ${k.cells[1].textContent}</span>`);
+    }
+    await sleep(700);
+  }
+  storySet(story,`<span class="ok">Animation fertig · ${n} Kurse übrig (Ergebnis erst nach korrekter Abfrage)</span>`);
+}
+
+$$('[data-sql-anim]').forEach(btn=>{
+  btn.addEventListener('click', async ()=>{
+    btn.disabled=true;
+    const id=btn.dataset.sqlAnim;
+    if (id==='1') await animateJoin1();
+    if (id==='2') await animateJoin2();
+    if (id==='3') await animateJoin3();
+    btn.disabled=false;
+  });
+});
+
+function sqlFailHint(id){
+  const t = ++sqlTries[id];
+  if (t === 1) return 'Noch nicht. Schau im Schema: welche Tabellen brauchst du – und welche Spalten gehören zusammen?';
+  if (t === 2) return 'Tipp: In FROM alle nötigen Tabellen nennen. In WHERE den Fremdschlüssel mit dem passenden Primärschlüssel vergleichen.';
+  return 'Tipp: FK der Kindtabelle = PK der Elterntabelle. Bei Query 03 zusätzlich nach Sara filtern.';
+}
+
+$$('[data-sql-run]').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const id=btn.dataset.sqlRun;
+    const raw=($(`#sql${id}`).value||'').trim();
+    const sql=normSQL(raw);
+    const fb=$(`#sqlFb${id}`);
+    const out=$(`#sqlOut${id}`);
+    let ok=false, headers=[], rows=[];
+
+    if (!raw) {
+      out.innerHTML='<span style="color:var(--bad)">Keine Abfrage eingegeben.</span>';
+      fb.textContent='Bitte SQL tippen.';
+      fb.className='feedback bad';
+      return;
+    }
+
+    if (id==='1') {
+      const linkOk = sql.includes('fk_trainer_id=trainer.trainer_id') || sql.includes('trainer.trainer_id=kurse.fk_trainer_id') || sql.includes('kurse.fk_trainer_id=trainer.trainer_id');
+      ok = hasAll(sql, ['select','from','kurse','trainer','where'])
+        && linkOk
+        && sql.includes('name') && sql.includes('vorname') && sql.includes('nachname');
+      headers=['name','vorname','nachname'];
+      rows = DB.kurse.map(k=>{
+        const t=DB.trainer.find(x=>x.trainer_id===k.FK_trainer_id);
+        return [k.name, t.vorname, t.nachname];
+      });
+    }
+    if (id==='2') {
+      ok = hasAll(sql, ['select','from','teilnahmen','mitglieder','kurse','where'])
+        && (sql.includes('fk_mitglied_id=mitglieder.mitglied_id') || sql.includes('mitglieder.mitglied_id=teilnahmen.fk_mitglied_id'))
+        && (sql.includes('fk_kurs_id=kurse.kurs_id') || sql.includes('kurse.kurs_id=teilnahmen.fk_kurs_id'));
+      headers=['vorname','nachname','name'];
+      rows = DB.teilnahmen.map(tn=>{
+        const m=DB.mitglieder.find(x=>x.mitglied_id===tn.FK_mitglied_id);
+        const k=DB.kurse.find(x=>x.kurs_id===tn.FK_kurs_id);
+        return [m.vorname, m.nachname, k.name];
+      });
+    }
+    if (id==='3') {
+      const linkOk = sql.includes('fk_trainer_id=trainer.trainer_id') || sql.includes('trainer.trainer_id=kurse.fk_trainer_id') || sql.includes('kurse.fk_trainer_id=trainer.trainer_id');
+      ok = hasAll(sql, ['select','from','kurse','trainer','where'])
+        && linkOk
+        && (sql.includes('trainer_id=1') || sql.includes("nachname='klein'") || sql.includes('nachname=klein'));
+      headers=['name'];
+      rows = DB.kurse.filter(k=>k.FK_trainer_id===1).map(k=>[k.name]);
+    }
+
+    if (ok) {
+      out.innerHTML = resultTable(headers, rows);
+      fb.textContent = `Query 0${id} OK · +3`;
+      fb.className = 'feedback ok';
+      award('sql'+id, 3);
+    } else {
+      out.innerHTML = '<span style="color:var(--bad)">Kein gültiges Ergebnis – Abfrage unvollständig oder Verknüpfung falsch.</span>';
+      fb.textContent = sqlFailHint(id);
+      fb.className = 'feedback bad';
+    }
+  });
+});
+
+let ruleTries = 0;
+const RULE_MUSTER = 'Zu jedem Fremdschlüsselwert muss es einen passenden Primärschlüsselwert in der Elterntabelle geben.';
+$('#checkRule').onclick = ()=>{
+  const t=($('#ownRule').value||'').toLowerCase();
+  const norm=t.normalize('NFD').replace(/\p{M}/gu,'');
+  const hit=(norm.includes('fremdschluessel')||t.includes('fremdschlüssel')||t.includes('fk'))
+    && (norm.includes('primarschluessel')||t.includes('primärschlüssel')||t.includes('pk'))
+    && (t.includes('exist')||t.includes('passend')||t.includes('gibt')||t.includes('verweis')||t.includes('referen')||t.includes('elter'));
+  const hint=$('#ruleHint');
+  ruleTries++;
+  if (hit){
+    $('#ruleFb').textContent='Merksatz OK · +2';
+    $('#ruleFb').className='feedback ok';
+    award('rule',2);
+    hint.hidden=false;
+    hint.innerHTML='<strong>Vergleich (nach erfolgreicher Prüfung):</strong> '+RULE_MUSTER;
+  } else {
+    $('#ruleFb').textContent = ruleTries===1
+      ? 'Noch nicht. Denk an FK, PK und „muss vorhanden sein“.'
+      : 'Tipp: Jeder Fremdschlüssel braucht ein Gegenstück – wo liegt das?';
+    $('#ruleFb').className='feedback bad';
+    hint.hidden=true;
+    hint.textContent='';
+  }
+};
+
+$('#resetAll').onclick = ()=>{
+  localStorage.removeItem(STORE);
+  localStorage.removeItem('db-ref-int-v2');
+  localStorage.removeItem('db-ref-int-v1');
+  location.reload();
+};
+
+load();
+renderScore();
+</script>
+</body>
+</html>

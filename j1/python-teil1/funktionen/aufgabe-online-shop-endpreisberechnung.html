@@ -281,7 +281,7 @@ Artikelpreis: 79.99 €
 Rabatt: 15%  
 Versandkosten: 12.50 €
 
-</li><li>Geben Sie den berechneten Endpreis mit der Nachricht: &quot;Endpreis mit Versand:&quot; aus.</li></ol><h4><strong>Erwartete Ausgabe:</strong></h4><pre><code data-output="1">Endpreis mit Versand: 80.4915 €</code></pre><details class="solution-details"><summary class="solution-toggle">▼ Lösung anzeigen</summary><pre><code class="language-python">def berechne_endpreis(preis, rabatt_prozent, versandkosten):
+</li><li>Geben Sie den berechneten Endpreis mit der Nachricht: &quot;Endpreis mit Versand:&quot; aus.</li></ol><h4><strong>Erwartete Ausgabe:</strong></h4><pre class="code-output"><code data-output="1">Endpreis mit Versand: 80.4915 €</code></pre><details class="solution-details"><summary class="solution-toggle">▼ Lösung anzeigen</summary><pre><code class="language-python">def berechne_endpreis(preis, rabatt_prozent, versandkosten):
     rabatt_betrag = preis * rabatt_prozent / 100
     return preis - rabatt_betrag + versandkosten
 

@@ -273,27 +273,27 @@ th { background: #e8edf2; font-weight: 700; font-family: var(--mono); font-size:
 <h1><strong>Aufgabe 1</strong></h1>
 <p>Der Schulradiosender „Frequenz 12“ zählt die Stimmen für fünf Songs. Erzeugen Sie ein Array stimmen mit den Werten 18, 4, 27, 9 und 15 und geben Sie das Array aus.</p>
 <p><strong>Erwartete Ausgabe</strong></p>
-<pre><code data-output="1">[18, 4, 27, 9, 15]</code></pre>
+<pre class="code-output"><code data-output="1">[18, 4, 27, 9, 15]</code></pre>
 <details class="solution-details"><summary class="solution-toggle">▼ Lösung anzeigen</summary><pre><code class="language-python">stimmen = [18, 4, 27, 9, 15]
 print(stimmen)</code></pre></details><h1><strong>Aufgabe 2</strong></h1>
 <p>Legen Sie ein Array titel mit den Songtiteln „Nachtbus“, „Hausaufgabenblues“, „Pausenhof“ und „Regenjacke“ an und geben Sie es aus.</p>
 <p><strong>Erwartete Ausgabe</strong></p>
-<pre><code data-output="1">['Nachtbus', 'Hausaufgabenblues', 'Pausenhof', 'Regenjacke']</code></pre>
+<pre class="code-output"><code data-output="1">['Nachtbus', 'Hausaufgabenblues', 'Pausenhof', 'Regenjacke']</code></pre>
 <details class="solution-details"><summary class="solution-toggle">▼ Lösung anzeigen</summary><pre><code class="language-python">titel = [&quot;Nachtbus&quot;, &quot;Hausaufgabenblues&quot;, &quot;Pausenhof&quot;, &quot;Regenjacke&quot;]
 print(titel)</code></pre></details><h1><strong>Aufgabe 3</strong></h1>
 <p>Hängen Sie an titel den Titel „Letzte Stunde“ an und geben Sie das Array aus.</p>
 <p><strong>Erwartete Ausgabe</strong></p>
-<pre><code data-output="1">['Nachtbus', 'Hausaufgabenblues', 'Pausenhof', 'Regenjacke', 'Letzte Stunde']</code></pre>
+<pre class="code-output"><code data-output="1">['Nachtbus', 'Hausaufgabenblues', 'Pausenhof', 'Regenjacke', 'Letzte Stunde']</code></pre>
 <details class="solution-details"><summary class="solution-toggle">▼ Lösung anzeigen</summary><pre><code class="language-python">titel.append(&quot;Letzte Stunde&quot;)
 print(titel)</code></pre></details><h1><strong>Aufgabe 4</strong></h1>
 <p>Geben Sie aus, wie viele Titel im Array titel stehen.</p>
 <p><strong>Erwartete Ausgabe</strong></p>
-<pre><code data-output="1">Anzahl der Titel: 5</code></pre>
+<pre class="code-output"><code data-output="1">Anzahl der Titel: 5</code></pre>
 <details class="solution-details"><summary class="solution-toggle">▼ Lösung anzeigen</summary><pre><code class="language-python">anzahl = len(titel)
 print(&quot;Anzahl der Titel:&quot;, anzahl)</code></pre></details><h1><strong>Aufgabe 5</strong></h1>
 <p>Geben Sie jeden Titel aus titel in einer eigenen Zeile aus. Gehen Sie das Array mit dem Index von vorne nach hinten durch.</p>
 <p><strong>Erwartete Ausgabe</strong></p>
-<pre><code data-output="1">Nachtbus
+<pre class="code-output"><code data-output="1">Nachtbus
 Hausaufgabenblues
 Pausenhof
 Regenjacke
@@ -302,18 +302,18 @@ Letzte Stunde</code></pre>
     print(titel[i])</code></pre></details><h1><strong>Aufgabe 6</strong></h1>
 <p>Geben Sie den ersten und den dritten Titel aus. </p>
 <p><strong>Erwartete Ausgabe</strong></p>
-<pre><code data-output="1">Nachtbus
+<pre class="code-output"><code data-output="1">Nachtbus
 Pausenhof</code></pre>
 <details class="solution-details"><summary class="solution-toggle">▼ Lösung anzeigen</summary><pre><code class="language-python">print(titel[0])
 print(titel[2])</code></pre></details><h1><strong>Aufgabe 7</strong></h1>
 <p>Der dritte Titel soll „Mathefreistunde“ heißen. Ändern Sie das Element und geben Sie das ganze Array aus.</p>
 <p><strong>Erwartete Ausgabe</strong></p>
-<pre><code data-output="1">['Nachtbus', 'Hausaufgabenblues', 'Mathefreistunde', 'Regenjacke', 'Letzte Stunde']</code></pre>
+<pre class="code-output"><code data-output="1">['Nachtbus', 'Hausaufgabenblues', 'Mathefreistunde', 'Regenjacke', 'Letzte Stunde']</code></pre>
 <details class="solution-details"><summary class="solution-toggle">▼ Lösung anzeigen</summary><pre><code class="language-python">titel[2] = &quot;Mathefreistunde&quot;
 print(titel)</code></pre></details><h1><strong>Aufgabe 8</strong></h1>
 <p>Die fünf Songs dauern laenge = [3, 4, 2, 5, 3] Minuten. Für die Sendeplanung kommt vor jeden Song 1 Minute Vorspann. Addieren Sie zu jedem Element 1 und geben Sie jede neue Länge in einer eigenen Zeile aus.</p>
 <p><strong>Erwartete Ausgabe</strong></p>
-<pre><code data-output="1">4
+<pre class="code-output"><code data-output="1">4
 5
 3
 6
@@ -324,7 +324,7 @@ for i in range(len(laenge)):
     print(laenge[i])</code></pre></details><h1><strong>Aufgabe 9</strong></h1>
 <p>Die Aufrufe der Songs in dieser Woche stehen in klicks = [6, 2, 8, 3, 5]. Für die Monatsanzeige wird jeder Wert mit 3 multipliziert. Bearbeiten Sie jedes Element und geben Sie jeden neuen Wert in einer eigenen Zeile aus.</p>
 <p><strong>Erwartete Ausgabe</strong></p>
-<pre><code data-output="1">18
+<pre class="code-output"><code data-output="1">18
 6
 24
 9
@@ -335,7 +335,7 @@ for i in range(len(klicks)):
     print(klicks[i])</code></pre></details><h1><strong>Aufgabe 10</strong></h1>
 <p>Die Stimmen stehen in stimmen = [18, 4, 27, 9, 15]. Ermitteln Sie die größte Zahl, indem Sie das Array einmal von vorne nach hinten durchlaufen.</p>
 <p><strong>Erwartete Ausgabe</strong></p>
-<pre><code data-output="1">Meiste Stimmen: 27</code></pre>
+<pre class="code-output"><code data-output="1">Meiste Stimmen: 27</code></pre>
 <details class="solution-details"><summary class="solution-toggle">▼ Lösung anzeigen</summary><pre><code class="language-python">stimmen = [18, 4, 27, 9, 15]
 groesste = stimmen[0]
 for i in range(len(stimmen)):
@@ -345,7 +345,7 @@ print(&quot;Meiste Stimmen:&quot;, groesste)</code></pre></details><h1><strong>T
 <h1><strong>Aufgabe 11</strong></h1>
 <p>Beim Handy-Quiz stehen die Punktzahlen in highscores = [42, 15, 67, 8, 53, 29]. Sortieren Sie das Array mit Bubble Sort aufsteigend und geben Sie es aus.</p>
 <p><strong>Erwartete Ausgabe</strong></p>
-<pre><code data-output="1">[8, 15, 29, 42, 53, 67]</code></pre>
+<pre class="code-output"><code data-output="1">[8, 15, 29, 42, 53, 67]</code></pre>
 <details class="solution-details"><summary class="solution-toggle">▼ Lösung anzeigen</summary><pre><code class="language-python">highscores = [42, 15, 67, 8, 53, 29]
 laenge = len(highscores)
 for i in range(1, laenge):
@@ -356,11 +356,11 @@ for i in range(1, laenge):
             highscores[j + 1] = zwischenspeicher
 print(highscores)</code></pre></details><h1><strong>Aufgabe 12</strong></h1>
 <p>Gegeben ist busse = [9, 4, 7, 1, 6, 3]. Das sind Verspätungen in Minuten. Führen Sie genau zwei äußere Durchläufe von Bubble Sort aus und notieren Sie das Array danach. Rechnen Sie auf Papier, ohne das Array komplett zu sortieren.</p>
-<details class="solution-details"><summary class="solution-toggle">▼ Lösung anzeigen</summary><pre><code data-output="1">Nach Durchlauf 1: [4, 7, 1, 6, 3, 9]
+<details class="solution-details"><summary class="solution-toggle">▼ Lösung anzeigen</summary><pre class="code-output"><code data-output="1">Nach Durchlauf 1: [4, 7, 1, 6, 3, 9]
 Nach Durchlauf 2: [4, 1, 6, 3, 7, 9]</code></pre></details><h1><strong>Aufgabe 13</strong></h1>
 <p>Die Rundenzeiten eines Rennspiels stehen in zeiten = [88, 21, 64, 17, 45, 30]. Sortieren Sie das Array mit Selection Sort aufsteigend und geben Sie es aus.</p>
 <p><strong>Erwartete Ausgabe</strong></p>
-<pre><code data-output="1">[17, 21, 30, 45, 64, 88]</code></pre>
+<pre class="code-output"><code data-output="1">[17, 21, 30, 45, 64, 88]</code></pre>
 <details class="solution-details"><summary class="solution-toggle">▼ Lösung anzeigen</summary><pre><code class="language-python">zeiten = [88, 21, 64, 17, 45, 30]
 laenge = len(zeiten)
 for akt_idx in range(laenge - 1):
@@ -373,7 +373,7 @@ for akt_idx in range(laenge - 1):
     zeiten[min_idx] = zwischenspeicher
 print(zeiten)</code></pre></details><h1><strong>Aufgabe 14</strong></h1>
 <p>Gegeben ist level = [8, 5, 9, 1, 7, 3]. Das sind Restleben in einem Spiel. Führen Sie genau zwei Durchläufe von Selection Sort aus und notieren Sie das Array danach. Rechnen Sie auf Papier.</p>
-<details class="solution-details"><summary class="solution-toggle">▼ Lösung anzeigen</summary><pre><code data-output="1">Nach Durchlauf 1: [1, 5, 9, 8, 7, 3]
+<details class="solution-details"><summary class="solution-toggle">▼ Lösung anzeigen</summary><pre class="code-output"><code data-output="1">Nach Durchlauf 1: [1, 5, 9, 8, 7, 3]
 Nach Durchlauf 2: [1, 3, 9, 8, 7, 5]</code></pre></details>
       </div>
       <footer class="footer"><p>Informatik Unterricht</p></footer>

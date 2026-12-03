@@ -267,7 +267,7 @@ th { background: #e8edf2; font-weight: 700; font-family: var(--mono); font-size:
     <main class="main">
       <nav class="crumbs" aria-label="Pfad"><a href="../../../index.html">Start</a><span class="sep">/</span><a href="../../../j1/index.html">J1</a><span class="sep">/</span><a href="../../../j1/python-teil1/index.html">python-Teil1</a><span class="sep">/</span><a href="../../../j1/python-teil1/vorbereitung-klassenarbeit/index.html">Vorbereitung Klassenarbeit</a><span class="sep">/</span><span class="here">Aufgabe-PIN-Code</span></nav>
       <div class="content">
-        <h1><strong>Aufgabe-PIN-Code</strong></h1><p>Erstellen Sie ein Programm, das solange nach einem PIN-Code fragt, bis die PIN richtig eingegeben wird. Nach der richtigen Eingabe erscheint eine Meldung „Ihnen werden 1000 EUR überwiesen“</p><h2><strong>Erwartete Ausgabe:</strong></h2><pre><code data-output="1">Bitte Ihren PIN-Code eingeben 1234
+        <h1><strong>Aufgabe-PIN-Code</strong></h1><p>Erstellen Sie ein Programm, das solange nach einem PIN-Code fragt, bis die PIN richtig eingegeben wird. Nach der richtigen Eingabe erscheint eine Meldung „Ihnen werden 1000 EUR überwiesen“</p><h2><strong>Erwartete Ausgabe:</strong></h2><pre class="code-output"><code data-output="1">Bitte Ihren PIN-Code eingeben 1234
 Ihnen werden 1000 EUR überwiesen</code></pre><details class="solution-details"><summary class="solution-toggle">▼ Lösung anzeigen</summary><pre><code class="language-python">#Hier den Programmcode eingeben und mit STRG+ENTER ausführen
 pin_richtig = 1234
 pin_benutzer = int(input(&quot;Bitte Ihren PIN-Code eingeben&quot;))
@@ -306,7 +306,7 @@ while z != z_benutzer:
 print(&quot;Gewonnen!&quot;)
 print(&quot;Du hast&quot;, zaehler, &quot;Versuche gebraucht.&quot;)</code></pre><p><img src="dateien/Pasted%20image%2020260318132341.png" /></p></details><h1><strong>Aufgabe-Achterbahnzahlen</strong></h1><p>3n+1 – Problem (Achterbahnzahlen):<br>Die 1. Zahl einer Zahlenreihe ist ein gegebener Startwert (=n)<br>Die jeweils nächste Zahl wird aus der letzten Zahl gemäß folgender Regel gebildet:<br>Falls die letzte Zahl gerade war, wird sie durch 2 geteilt. Das Ergebnis ist dann die nächste Zahl.<br>Falls die letzte Zahl ungerade war, wird sie mit 3 multipliziert und anschließend 1 addiert. Das Ergebnis ist dann die nächste Zahl.</p><p><em>
 <strong>Beispiel: n=5</strong> 1) 5-ungerade 35+1=16<br>2) 16-gerade 16/2=8<br>3) 8-gerade 8/2=4<br>4) 4-gerade 4/2=2<br>5) 2-gerade 2/2=1<br>6) 1-ungerade 3</em>1+1=4<br>usw.
-</p><p>Erstellen Sie eine Funktion achterbahn(n), die diese Zahlenfolge berechnet.<br>Limitieren Sie die Iterationszahl (z.B. iz=100).</p><h2><strong>Erwartete Ausgabe:</strong></h2><pre><code data-output="1">200,
+</p><p>Erstellen Sie eine Funktion achterbahn(n), die diese Zahlenfolge berechnet.<br>Limitieren Sie die Iterationszahl (z.B. iz=100).</p><h2><strong>Erwartete Ausgabe:</strong></h2><pre class="code-output"><code data-output="1">200,
  100.0,
  50.0,
  25.0,

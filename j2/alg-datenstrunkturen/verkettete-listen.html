@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Verkettete Listen</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+  <style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --bg: #f4f6f8;
+  --panel: #ffffff;
+  --ink: #111827;
+  --muted: #4b5563;
+  --line: #d1d5db;
+  --accent: #0f766e;
+  --accent-soft: #ccfbf1;
+  --code-bg: #0f172a;
+  --mono: "JetBrains Mono", "Fira Code", "Source Code Pro", "DejaVu Sans Mono", ui-monospace, monospace;
+  --sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+}
+body {
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--ink);
+  background: var(--bg);
+}
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.layout {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  align-items: start;
+  min-height: 100vh;
+}
+.tree {
+  position: sticky;
+  top: 0;
+  max-height: 100vh;
+  overflow: auto;
+  background: #eef1f4;
+  border-right: 1px solid var(--line);
+  padding: 12px 10px 20px;
+  font-family: var(--mono);
+}
+.brand {
+  display: block;
+  margin: 0 0 10px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+}
+.brand::before { content: "> "; color: var(--accent); }
+.brand.is-current {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.tree-fold > summary {
+  cursor: pointer;
+  margin: 0 0 6px;
+  padding: 4px 6px;
+  color: var(--muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.tree ul { list-style: none; margin: 0; padding: 0; }
+.tree li ul {
+  margin-left: 8px;
+  padding-left: 8px;
+  border-left: 1px dashed #c5ccd4;
+}
+.tree a {
+  display: block;
+  padding: 3px 6px;
+  border-radius: 2px;
+  color: #1f2937;
+  font-size: 12px;
+  line-height: 1.3;
+  text-decoration: none;
+}
+.tree a:hover { background: #e5e9ee; color: #000; }
+.tree a.is-ancestor { color: var(--ink); font-weight: 700; }
+.tree a.is-current {
+  background: var(--accent-soft);
+  box-shadow: inset 3px 0 0 var(--accent);
+  color: #134e4a;
+  font-weight: 700;
+}
+.main {
+  padding: 20px 28px 40px;
+  max-width: 1180px;
+  width: 100%;
+}
+.crumbs {
+  margin-bottom: 10px;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 11px;
+}
+.crumbs a { color: #374151; text-decoration: none; }
+.crumbs a:hover { color: #000; text-decoration: underline; }
+.crumbs .sep { margin: 0 5px; color: #9ca3af; }
+.crumbs .here { color: var(--ink); font-weight: 700; }
+h1 {
+  margin-bottom: 10px;
+  font-size: 1.55rem;
+  font-weight: 750;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+h2 {
+  margin: 18px 0 6px;
+  padding: 4px 8px;
+  font-family: var(--mono);
+  font-size: 0.95rem;
+  font-weight: 700;
+  background: #e8edf2;
+  border-left: 3px solid var(--accent);
+}
+h3 {
+  margin: 14px 0 5px;
+  font-size: 1rem;
+  font-weight: 700;
+}
+p { margin-bottom: 8px; }
+.content { line-height: 1.5; max-width: none; }
+.content a { color: #0f766e; text-decoration: underline; text-underline-offset: 2px; }
+.content a:hover { color: #115e59; }
+.content ul, .content ol { margin: 0 0 8px 1.2em; }
+.content li { margin-bottom: 2px; }
+.index { list-style: none; margin: 2px 0 0; padding: 0; border: 1px solid var(--line); background: var(--panel); }
+.index li + li { border-top: 1px solid var(--line); }
+.index a {
+  display: block;
+  padding: 8px 10px;
+  color: var(--ink);
+  text-decoration: none;
+  font-family: var(--mono);
+  font-size: 13px;
+}
+.index a:hover { background: #f0f4f7; }
+.index .label { display: block; }
+.index a:hover .label { text-decoration: underline; text-underline-offset: 2px; }
+.index .sub {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: 12px;
+  line-height: 1.35;
+}
+.empty { margin-top: 8px; color: var(--muted); font-family: var(--mono); font-size: 12px; }
+pre {
+  background: var(--code-bg);
+  border: 1px solid #1f2937;
+  border-radius: 2px;
+  padding: 12px 14px;
+  overflow-x: auto;
+  margin: 10px 0;
+  font-family: var(--mono);
+  font-size: 14px;
+  line-height: 1.45;
+}
+pre code {
+  display: block;
+  color: #e5e7eb;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  font-size: inherit;
+  line-height: inherit;
+  white-space: inherit;
+}
+pre:has(code[data-output]),
+pre.code-output {
+  background: #0f172a;
+  border: 1px solid #1f2937;
+  border-left: 3px solid var(--accent);
+  color: #e2e8f0;
+  font-size: 14.5px;
+}
+pre code[data-output] {
+  color: #e2e8f0;
+  background: none;
+  border: 0;
+}
+code {
+  background: #e8edf2;
+  border: 1px solid #d1d5db;
+  border-radius: 2px;
+  padding: 0 4px;
+  font-family: var(--mono);
+  font-size: 0.92em;
+  color: #111827;
+}
+img { max-width: 100%; height: auto; margin: 8px 0; display: block; border: 1px solid var(--line); }
+blockquote {
+  border-left: 3px solid var(--accent);
+  background: #f8fafc;
+  padding: 8px 12px;
+  margin: 10px 0;
+  color: #1f2937;
+}
+table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 14px; }
+th, td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; background: var(--panel); }
+th { background: #e8edf2; font-weight: 700; font-family: var(--mono); font-size: 12px; }
+.solution-details { margin: 10px 0; border: 1px solid var(--line); border-radius: 2px; background: var(--panel); }
+.solution-toggle {
+  cursor: pointer;
+  padding: 8px 10px;
+  background: #eef2f6;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  user-select: none;
+}
+.solution-toggle:hover { background: #e5eaf0; }
+.solution-details[open] .solution-toggle { border-bottom: 1px solid var(--line); }
+.solution-details > *:not(summary) { padding: 0 10px; }
+.footer {
+  margin-top: 24px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 11px;
+}
+@media (min-width: 901px) {
+  .tree-fold > summary { display: none; }
+}
+@media (max-width: 900px) {
+  .layout { display: block; }
+  .tree {
+    position: static;
+    max-height: none;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .main { padding: 16px 14px 36px; max-width: none; }
+}
+</style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/python.min.js"></script>
+  <script>document.addEventListener("DOMContentLoaded", function () {
+    var fold = document.querySelector(".tree-fold");
+    if (fold && window.matchMedia("(max-width: 800px)").matches) fold.open = false;
+    if (!window.hljs) return;
+    document.querySelectorAll("pre code").forEach(function (el) {
+      if (el.getAttribute("data-output")) return;
+      if (!el.className) el.className = "language-python";
+      hljs.highlightElement(el);
+    });
+  });</script>
+</head>
+<body>
+  <div class="layout">
+    <aside class="tree"><a class="brand" href="../../index.html">Informatik Unterricht</a><details class="tree-fold" open><summary>Themen</summary><ul><li><a href="../../ek/index.html">EK</a></li><li><a href="../../j1/index.html">J1</a><ul><li><a href="../../j1/datenbanken/index.html">Datenbanken</a></li><li><a href="../../j1/python-teil1/index.html">python-Teil1</a><ul><li><a href="../../j1/python-teil1/einfuehrung-in-jupyter/index.html">Einführung in jupyter</a></li><li><a href="../../j1/python-teil1/ausgabe-mit-print/index.html">Ausgabe mit print</a></li><li><a href="../../j1/python-teil1/variablen-in-python/index.html">Variablen in python</a></li><li><a href="../../j1/python-teil1/rechnen-mit-python/index.html">Rechnen mit python</a></li><li><a href="../../j1/python-teil1/ein-und-ausgabe-mit-python/index.html">Ein- und Ausgabe mit python</a></li><li><a href="../../j1/python-teil1/funktionen/index.html">Funktionen</a></li><li><a href="../../j1/python-teil1/if-else/index.html">IF-ELSE</a></li><li><a href="../../j1/python-teil1/for-schleife/index.html">FOR-Schleife</a></li><li><a href="../../j1/python-teil1/while-schleife/index.html">WHILE-Schleife</a></li><li><a href="../../j1/python-teil1/vorbereitung-klassenarbeit/index.html">Vorbereitung Klassenarbeit</a></li></ul></li></ul></li><li class="is-ancestor"><a class="is-ancestor" href="../../j2/index.html">J2</a><ul><li><a href="../../j2/python-teil2/index.html">python-Teil2</a><ul><li><a href="../../j2/python-teil2/arrays/index.html">Arrays</a></li></ul></li><li><a href="../../j2/sortiern-und-suchen/index.html">Sortiern und Suchen</a><ul><li><a href="../../j2/sortiern-und-suchen/bubblesort/index.html">BubbleSort</a></li><li><a href="../../j2/sortiern-und-suchen/selectionsort/index.html">SelectionSort</a></li><li><a href="../../j2/sortiern-und-suchen/ka1-vorbereitung/index.html">KA1-Vorbereitung</a></li><li><a href="../../j2/sortiern-und-suchen/lineare-suche/index.html">Lineare Suche</a></li><li><a href="../../j2/sortiern-und-suchen/binaere-suche/index.html">Binäre Suche</a></li></ul></li><li class="is-current"><a class="is-current" aria-current="page" href="../../j2/alg-datenstrunkturen/index.html">alg-Datenstrunkturen</a></li></ul></li><li><a href="../../abi-vorbereitung/index.html">Abi-Vorbereitung</a></li><li><a href="../../tv-2bfp2/index.html">TV-2BFP2</a></li></ul></details></aside>
+    <main class="main">
+      <nav class="crumbs" aria-label="Pfad"><a href="../../index.html">Start</a><span class="sep">/</span><a href="../../j2/index.html">J2</a><span class="sep">/</span><a href="../../j2/alg-datenstrunkturen/index.html">alg-Datenstrunkturen</a><span class="sep">/</span><span class="here">Verkettete Listen</span></nav>
+      <div class="content">
+        <p><a href="https://informatik-bg.de/unterrichtsmaterial/76-dynamische-datenstrukturen/arbeitsblatt/7600_Verkettete_Liste.pdf">Arbeitsblatt</a></p>
+<p><br></p>
+<h3><strong>Aufgabe 1: Tagesplan</strong></h3>
+<p>Erstellen Sie eine verkettete Liste, die den Tagesplan einer Person</p>
+<p>speichert:</p>
+<p><br></p>
+<p>8:00 – Frühstück</p>
+<p>10:00 – Meeting</p>
+<p>12:00 – Mittagessen</p>
+<p>15:00 – Spaziergang</p>
+<p>18:00 – Abendessen</p>
+<p><br></p>
+<p>Führen Sie folgende Änderungen durch:</p>
+<p><br></p>
+<p>1.  Fügen Sie <strong>9:00 – Telefonat</strong> zwischen Frühstück und Meeting ein.</p>
+<p>2.  Entfernen Sie den Eintrag <strong>15:00 – Spaziergang</strong>.</p>
+<p>3.  Fügen Sie <strong>20:00 – Filmabend</strong> am Ende der Liste hinzu.</p>
+<p><br></p>
+<p>Zeichnen Sie die Struktur der Liste nach jedem Schritt.</p>
+<p><br></p>
+<h3><strong>Aufgabe 2: Einkaufsliste</strong></h3>
+<p>Erstellen Sie eine verkettete Liste, die folgende Einkaufsliste</p>
+<p>speichert:</p>
+<p><br></p>
+<p>-   Milch</p>
+<p>-   Brot</p>
+<p>-   Eier</p>
+<p>-   Butter</p>
+<p><br></p>
+<p>Führen Sie folgende Änderungen durch:</p>
+<p><br></p>
+<p>1.  Fügen Sie <strong>Käse</strong> an die 3. Position ein.</p>
+<p>2.  Entfernen Sie <strong>Butter</strong> aus der Liste.</p>
+<p>3.  Fügen Sie <strong>Äpfel</strong> am Ende der Liste hinzu.</p>
+<p><br></p>
+<p>Zeichnen Sie die Struktur der Liste nach jedem Schritt.</p>
+      </div>
+      <footer class="footer"><p>Informatik Unterricht</p></footer>
+    </main>
+  </div>
+</body>
+</html>

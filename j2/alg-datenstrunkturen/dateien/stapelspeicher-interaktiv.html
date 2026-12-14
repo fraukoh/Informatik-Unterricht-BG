@@ -504,15 +504,13 @@
 
   <section class="card" id="ablesen">
     <h2>8) Stapel ablesen</h2>
-    <p>Unten liegt schon TURMSPIEL: T ganz unten, L ganz oben. Führe danach die Befehle aus. POP nimmt den obersten Buchstaben weg, PUSH legt einen Buchstaben oben auf. Am Ende steht ein anderes Wort auf dem Stapel. Lege dieses Wort hin: zuerst den untersten Buchstaben, dann jeden weiteren oben darauf. Das Wort liest du von unten nach oben.</p>
+    <p>Zur Auswahl stehen die Buchstaben T, U, R, M, S, P, I, E und L. Der Stapel ist am Anfang leer. Das Programm legt diese Buchstaben mit PUSH oben auf und nimmt mit POP wieder welche herunter. Am Ende steht ein anderes Wort auf dem Stapel. Lege es so hin: zuerst den untersten Buchstaben, dann jeden weiteren oben darauf. Das Wort liest du von unten nach oben.</p>
     <div class="task-banner">
-      <span class="pill" id="read-kicker">Anfang: TURMSPIEL</span>
+      <span class="pill" id="read-kicker">Auswahl: TURMSPIEL</span>
       <p id="read-count" class="small"></p>
     </div>
-    <p class="small">Am Anfang, unten nach oben</p>
-    <div class="pile stack-col" id="read-start"></div>
     <ol class="op-list" id="read-code"></ol>
-    <p class="small">Am Ende, unten nach oben</p>
+    <p class="small">Dein Stapel, unten nach oben</p>
     <div class="pile stack-col" id="read-stack"></div>
     <div class="row" id="read-pieces"></div>
     <div class="hold-panel" id="read-hold" hidden>
@@ -1263,22 +1261,28 @@ const quiz = [
 
 const READS = [
   {
-    start: ["T", "U", "R", "M", "S", "P", "I", "E", "L"],
+    letters: ["T", "U", "R", "M", "S", "P", "I", "E", "L"],
     steps: [
-      ["pop"], ["pop"], ["pop"], ["pop"], ["pop"], ["pop"], ["pop"], ["pop"], ["pop"],
-      ["push", "M"], ["push", "E"], ["push", "I"], ["push", "S"], ["push", "T"], ["push", "E"], ["push", "R"]
+      ["push", "U"], ["pop"],
+      ["push", "P"], ["pop"],
+      ["push", "L"], ["pop"],
+      ["push", "M"],
+      ["push", "T"], ["pop"],
+      ["push", "E"], ["push", "I"], ["push", "S"],
+      ["push", "R"], ["pop"],
+      ["push", "T"], ["push", "E"], ["push", "R"]
     ]
   }
 ];
-function stackAfter(start, steps) {
-  const stack = start.slice();
+function stackAfter(steps) {
+  const stack = [];
   steps.forEach(([op, value]) => {
     if (op === "push") stack.push(value);
     else stack.pop();
   });
   return stack;
 }
-READS.forEach((program) => { program.stack = stackAfter(program.start, program.steps); });
+READS.forEach((program) => { program.stack = stackAfter(program.steps); });
 const readTask = { level: 0, guess: [], hold: false };
 
 function loadRead(level) {
@@ -1288,15 +1292,8 @@ function loadRead(level) {
 }
 function renderRead() {
   const program = READS[readTask.level];
-  document.getElementById("read-kicker").textContent = "Anfang: " + program.start.join("");
-  document.getElementById("read-count").textContent = program.steps.length + " Befehle. Oben liegt am Anfang " + program.start[program.start.length - 1] + ".";
-  const startPile = document.getElementById("read-start");
-  startPile.replaceChildren();
-  for (let index = program.start.length - 1; index >= 0; index -= 1) {
-    const value = program.start[index];
-    startPile.append(el("div", "block b" + ((index % 4) + 1) + (index === program.start.length - 1 ? " top" : ""), value));
-  }
-  startPile.append(el("div", "cap", "unten"));
+  document.getElementById("read-kicker").textContent = "Auswahl: " + program.letters.join("");
+  document.getElementById("read-count").textContent = program.steps.length + " Befehle. Der Stapel ist am Anfang leer.";
   const code = document.getElementById("read-code");
   code.replaceChildren();
   program.steps.forEach(([op, value]) => {
@@ -1312,14 +1309,13 @@ function renderRead() {
   const pieces = document.getElementById("read-pieces");
   pieces.replaceChildren();
   const available = {};
-  program.start.forEach((value) => { available[value] = (available[value] || 0) + 1; });
   program.steps.forEach(([op, value]) => {
     if (op !== "push") return;
     available[value] = (available[value] || 0) + 1;
   });
   const used = {};
   readTask.guess.forEach((value) => { used[value] = (used[value] || 0) + 1; });
-  "TURMSPIEL".split("").forEach((value) => {
+  program.letters.forEach((value) => {
     if (!available[value]) return;
     const button = el("button", "btn secondary", value);
     button.type = "button";
@@ -1412,8 +1408,11 @@ function selfTest() {
     }
     if (!found) throw new Error("Röhrchen");
   });
+  const pushed = READS[0].steps.filter(([op]) => op === "push").map(([, value]) => value);
   if (READS[0].steps.length < 10) throw new Error("zu kurz");
-  if (READS[0].start.join("") !== "TURMSPIEL") throw new Error(READS[0].start.join(""));
+  if (READS[0].letters.join("") !== "TURMSPIEL") throw new Error(READS[0].letters.join(""));
+  if (READS[0].letters.some((letter) => !pushed.includes(letter))) throw new Error("Buchstabe fehlt");
+  if (pushed.some((letter) => !READS[0].letters.includes(letter))) throw new Error("fremder Buchstabe");
   if (READS[0].stack.join("") !== "MEISTER") throw new Error(READS[0].stack.join(""));
 }
 selfTest();

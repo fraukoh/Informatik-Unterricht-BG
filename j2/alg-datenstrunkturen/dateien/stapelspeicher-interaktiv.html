@@ -1262,10 +1262,10 @@ const quiz = [
 const READS = [
   {
     steps: [
-      ["push", "M"], ["push", "E"], ["push", "U"], ["pop"],
-      ["push", "I"], ["push", "P"], ["push", "L"], ["pop"], ["pop"],
-      ["push", "S"], ["push", "N"], ["pop"],
-      ["push", "T"], ["push", "E"], ["push", "R"]
+      ["push", "T"], ["push", "U"], ["push", "R"], ["push", "M"],
+      ["push", "S"], ["push", "P"], ["push", "I"], ["push", "E"],
+      ["push", "L"], ["push", "E"], ["pop"],
+      ["push", "N"], ["pop"]
     ]
   }
 ];
@@ -1407,7 +1407,8 @@ function selfTest() {
   const sorted = (values) => values.slice().sort().join("");
   if (READS[0].steps.length < 10) throw new Error("zu kurz");
   if (sorted(pushed) !== sorted("TURMSPIELEN".split(""))) throw new Error(pushed.join(""));
-  if (READS[0].stack.join("") !== "MEISTER") throw new Error(READS[0].stack.join(""));
+  if (READS[0].stack.join("") !== "TURMSPIEL") throw new Error(READS[0].stack.join(""));
+  if (READS[0].steps.at(-1)[0] !== "pop" || READS[0].steps.at(-2)[1] !== "N") throw new Error("N am Schluss");
 }
 selfTest();
 renderQuestions("warmup-box", warmup, "warmup");

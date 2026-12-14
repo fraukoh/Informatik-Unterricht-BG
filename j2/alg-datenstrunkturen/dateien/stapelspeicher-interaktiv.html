@@ -105,6 +105,52 @@
     }
     .choice.ok { border-color: var(--accent); background: rgba(34,197,94,0.15); }
     .choice.bad { border-color: var(--danger); background: rgba(244,63,94,0.15); }
+    fieldset.q { border: 0; margin: 16px 0; padding: 0; }
+    legend { font-weight: 700; margin-bottom: 8px; }
+    .check { display: flex; gap: 10px; align-items: flex-start; margin: 6px 0; cursor: pointer; }
+    .check input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .tick {
+      width: 22px; height: 22px; margin-top: 2px; flex: 0 0 auto;
+      border: 2px solid #cbd5e1; border-radius: 4px; background: #020617;
+      display: grid; place-items: center; font-weight: 900; color: var(--accent-2);
+    }
+    .check input:checked + .tick::after { content: "✓"; }
+    .check input:focus-visible + .tick { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+    .check.mark-ok .tick { border-color: var(--accent); background: rgba(34,197,94,0.2); color: var(--accent); }
+    .check.mark-bad .tick { border-color: var(--danger); color: var(--danger); }
+    .task-banner {
+      border: 2px solid var(--accent-2); background: rgba(56,189,248,0.12);
+      border-radius: 14px; padding: 14px 16px; margin: 12px 0;
+    }
+    .task-banner h3 { font-size: 28px; margin-top: 6px; }
+    .goal-line { font-size: 28px; font-weight: 800; letter-spacing: 0.06em; margin: 6px 0 0; }
+    .hold-panel {
+      margin: 12px 0; padding: 14px; border-radius: 14px;
+      background: rgba(34,197,94,0.12); border: 1px solid rgba(34,197,94,0.45);
+    }
+    .hold-panel[hidden] { display: none; }
+    .wagon { min-width: 48px; }
+    .flask-row { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-end; }
+    .flask {
+      width: 92px; min-height: 230px; padding: 8px 6px;
+      border: 3px solid #475569; border-radius: 0 0 36px 36px; border-top: 8px solid #64748b;
+      background: rgba(2,6,23,0.65); cursor: pointer; font: inherit; color: inherit;
+      display: flex; flex-direction: column-reverse; align-items: center; gap: 4px;
+    }
+    .flask.selected { border-color: var(--accent-2); box-shadow: 0 0 0 3px rgba(56,189,248,0.45); }
+    .ball {
+      width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center;
+      font-weight: 800; font-size: 13px;
+    }
+    .ball.empty { background: transparent; border: 2px dashed rgba(255,255,255,0.16); }
+    .ball.top, .block.top, .crate.top { box-shadow: 0 0 0 3px #fff; }
+    .rot { background: #f43f5e; color: white; }
+    .gruen { background: #22c55e; color: #041007; }
+    .blau { background: #38bdf8; color: #041007; }
+    .hand {
+      min-height: 56px; margin-bottom: 10px; padding: 8px 12px; border-radius: 12px;
+      border: 1px dashed rgba(255,255,255,0.25); display: flex; align-items: center; gap: 10px;
+    }
     .q { margin: 14px 0; }
     .stage {
       display: flex;
@@ -310,74 +356,89 @@
     <div id="warmup-box"></div>
   </section>
 
-  <section class="card" id="film">
-    <h2>2) Teller, Tasse, Glas</h2>
-    <p>Sieh dir an, welches Teil herauskommt. Danach schiebst du selbst.</p>
+  <section class="card" id="gleis">
+    <h2>2) Abstellgleis</h2>
+    <p>Die Wagen kommen in fester Reihenfolge an. Das Abstellgleis ist ein Stapel. PUSH stellt den nächsten Wagen aus der Einfahrt oben auf das Abstellgleis. POP schickt nur den obersten Wagen in die Ausfahrt. Aus der Mitte kommt kein Wagen.</p>
+    <div class="task-banner">
+      <span class="pill" id="gleis-kicker">Aufgabe 1 von 2</span>
+      <p class="goal-line" id="gleis-goal">Ziel: 2  4  3  1</p>
+    </div>
     <div class="stage">
       <div>
-        <div class="pile stack-col" id="film-stack"></div>
+        <p class="small">Einfahrt. Links steht der nächste Wagen.</p>
+        <div class="row" id="incoming"></div>
       </div>
       <div>
-        <p class="small">Schon herausgeholt</p>
-        <div class="film-out" id="film-out"></div>
+        <p class="small">Abstellgleis</p>
+        <div class="pile stack-col" id="siding"></div>
+        <div class="row">
+          <button class="btn" id="gleis-push" type="button">PUSH</button>
+          <button class="btn secondary" id="gleis-pop" type="button">POP</button>
+        </div>
+      </div>
+      <div>
+        <p class="small">Ausfahrt, von links nach rechts</p>
+        <div class="row" id="outgoing"></div>
       </div>
     </div>
-    <p id="film-text">Der Stapel ist noch leer.</p>
-    <div class="row">
-      <button class="btn secondary" id="film-prev" type="button">Zurück</button>
-      <button class="btn" id="film-next" type="button">Weiter</button>
-      <button class="btn secondary" id="film-play" type="button">Abspielen</button>
+    <div class="hold-panel" id="gleis-hold" hidden>
+      <p id="gleis-hold-text"></p>
+      <button class="btn" id="gleis-next" type="button">Nächste Aufgabe beginnen</button>
     </div>
-    <div id="film-q"></div>
+    <div class="row">
+      <button class="btn secondary" id="gleis-reset" type="button">Von vorn</button>
+    </div>
+    <div class="status" id="gleis-status" role="status"></div>
   </section>
 
-  <section class="card" id="turm">
-    <h2>3) Blöcke auf den Stapel schieben</h2>
-    <p>Ziehe die Blöcke auf den Stapel oder klicke sie an. Ein neuer Block landet immer oben. Wegnehmen geht nur beim obersten Block, zurück in die Ablage.</p>
-    <div class="stage">
-      <div>
-        <p class="small">Ablage</p>
-        <div class="pile" id="tray" data-drop="tray"></div>
-      </div>
-      <div>
-        <p class="small">Dein Stapel</p>
-        <div class="pile stack-col" id="tower" data-drop="tower"></div>
-      </div>
-      <div>
-        <p class="small">Ziel</p>
-        <div class="pile stack-col" id="target"></div>
-      </div>
+  <section class="card" id="eureka">
+    <h2>3) Röhrchen sortieren</h2>
+    <p>Wie bei Dr. Eureka liegen Kugeln in Röhrchen übereinander. Klicke zuerst das Röhrchen, aus dem du kippst, danach das Zielröhrchen. Es bewegt sich nur die oberste Farbe: alle Kugeln dieser Farbe, die direkt oben aneinanderliegen. Das Ziel muss leer sein oder oben dieselbe Farbe haben, und es muss Platz sein. Am Ende liegt in jedem Röhrchen nur noch eine Farbe.</p>
+    <div class="task-banner">
+      <span class="pill" id="eureka-kicker">Rätsel 1 von 2</span>
+      <p id="eureka-what">Die weiße Umrandung markiert die oberste Kugel.</p>
+    </div>
+    <div class="flask-row" id="flasks"></div>
+    <div class="hold-panel" id="eureka-hold" hidden>
+      <p id="eureka-hold-text"></p>
+      <button class="btn" id="eureka-next" type="button">Nächstes Rätsel beginnen</button>
     </div>
     <div class="row">
-      <button class="btn" id="tower-check" type="button">Stapel prüfen</button>
-      <button class="btn secondary" id="tower-reset" type="button">Nochmal</button>
-      <button class="btn secondary" id="tower-new" type="button">Neue Aufgabe</button>
+      <button class="btn secondary" id="eureka-undo" type="button">Letzten Guss zurück</button>
+      <button class="btn secondary" id="eureka-reset" type="button">Von vorn</button>
     </div>
-    <div class="status" id="tower-status" role="status"></div>
+    <div class="status" id="eureka-status" role="status"></div>
   </section>
 
   <section class="card" id="kisten">
-    <h2>4) Puzzle: Kiste A auf den Laster</h2>
-    <p>Im Lager liegt unten A, darüber M, oben K. Du brauchst A auf dem Laster. Anfassen darfst du nur die oberste Kiste eines Stapels. Lege K und M beiseite und bringe sie danach wieder aufs Lager, M unten und K oben.</p>
+    <h2>4) Kiste A auf den Laster</h2>
+    <p>Im Lager liegt unten A, darüber M, oben K. POP holt die oberste Kiste eines Stapels in die Hand. PUSH legt die Kiste aus der Hand oben auf den Stapel, dessen Knopf du drückst. A soll am Ende allein auf dem Laster liegen. M und K liegen wieder im Lager, M unten und K oben. Beiseite ist dann leer, und die Hand auch.</p>
+    <div class="hand" id="hand">In der Hand: leer</div>
     <div class="stage">
       <div>
         <p class="small">Lager</p>
-        <div class="pile stack-col" id="lager" data-drop="lager"></div>
+        <div class="pile stack-col" id="lager"></div>
+        <div class="row">
+          <button class="btn secondary" id="pop-lager" type="button">POP</button>
+          <button class="btn secondary" id="push-lager" type="button">PUSH</button>
+        </div>
       </div>
       <div>
         <p class="small">Beiseite</p>
-        <div class="pile stack-col" id="beiseite" data-drop="beiseite"></div>
+        <div class="pile stack-col" id="beiseite"></div>
+        <div class="row">
+          <button class="btn secondary" id="pop-beiseite" type="button">POP</button>
+          <button class="btn secondary" id="push-beiseite" type="button">PUSH</button>
+        </div>
       </div>
       <div>
         <p class="small">Laster</p>
-        <div class="pile stack-col" id="laster" data-drop="laster"></div>
+        <div class="pile stack-col" id="laster"></div>
+        <div class="row">
+          <button class="btn secondary" id="pop-laster" type="button">POP</button>
+          <button class="btn secondary" id="push-laster" type="button">PUSH</button>
+        </div>
       </div>
-    </div>
-    <div class="row">
-      <button class="btn secondary" id="crate-aside" type="button">Oberste vom Lager beiseite</button>
-      <button class="btn secondary" id="crate-back" type="button">Oberste von beiseite ins Lager</button>
-      <button class="btn secondary" id="crate-truck" type="button">Oberste vom Lager auf den Laster</button>
-      <button class="btn secondary" id="crate-unload" type="button">Vom Laster ins Lager</button>
     </div>
     <div class="row">
       <button class="btn" id="crate-check" type="button">Prüfen</button>
@@ -390,8 +451,12 @@
     <h2>5) Münzautomat</h2>
     <p>Acht Stapelspeicher, eine Münzsorte pro Stapel. Am Anfang liegen in jedem Stapel fünf Münzen, zusammen 19,40 Euro. Einzahlung heißt PUSH, Auszahlung heißt POP. Nimm immer die größtmögliche Stückelung.</p>
     <p class="small">Beispiel 3,89 Euro: 1×2 Euro, 1×1 Euro, 1×50 ct, 1×20 ct, 1×10 ct, 1×5 ct, 2×2 ct. Notation: <span style="font-family:var(--mono)">S2_euro: PUSH(Münze)</span> oder <span style="font-family:var(--mono)">S20_ct: POP()</span></p>
+    <div class="task-banner">
+      <span class="pill" id="tx-kicker">Teilaufgabe 1 von 4</span>
+      <h3 id="tx-title">Einzahlung: 5,43 Euro</h3>
+      <p id="tx-what">Einzahlung: lege Münzen mit PUSH auf die Stapel.</p>
+    </div>
     <div class="steps" id="tx-steps"></div>
-    <h3 id="tx-title">Einzahlung: 5,43 Euro</h3>
     <p id="tx-sum" class="small"></p>
     <div class="palette" id="palette"></div>
     <div class="tubes" id="tubes"></div>
@@ -403,6 +468,10 @@
       <button class="btn" id="op-check" type="button">Vorgang prüfen</button>
     </div>
     <div class="status" id="coin-status" role="status"></div>
+    <div class="hold-panel" id="tx-hold" hidden>
+      <p id="tx-hold-text"></p>
+      <button class="btn" id="tx-continue" type="button">Nächste Teilaufgabe beginnen</button>
+    </div>
     <div id="bonus" hidden>
       <h3>Zusatzaufgabe</h3>
       <p>Wie viele Münzen liegen nach den vier Vorgängen in den Stapeln? Die Röhrchen sind verdeckt.</p>
@@ -413,8 +482,13 @@
   </section>
 
   <section class="card" id="befehle">
-    <h2>6) Befehle in die richtige Reihe</h2>
-    <p>Ziehe die Zeilen so, dass am Ende die Tasse in <span style="font-family:var(--mono)">oben</span> liegt und der Teller im Stapel bleibt.</p>
+    <h2>6) Programm in die richtige Reihenfolge bringen</h2>
+    <p>Die vier Zeilen sind durcheinander. Ziehe sie in die Reihenfolge, in der das Programm ablaufen soll.</p>
+    <div class="sheet">
+      <p><b>So soll es nach dem Programm aussehen:</b></p>
+      <p>Im Stapel liegt nur der Teller.</p>
+      <p>Die Variable oben enthält die Tasse. POP holt diesen Wert vom Stapel und speichert ihn in der Variablen.</p>
+    </div>
     <div class="code-list" id="code-list"></div>
     <div class="row" style="margin-top:10px">
       <button class="btn" id="code-check" type="button">Reihenfolge prüfen</button>
@@ -455,7 +529,7 @@ const TX = [
   { kind: "in", cents: 379, title: "Einzahlung: 3,79 Euro" },
   { kind: "out", cents: 599, title: "Auszahlung: 5,99 Euro" }
 ];
-const done = { warmup: false, film: false, tower: false, crates: false, code: false, coins: false, quiz: false };
+const done = { warmup: false, gleis: false, eureka: false, crates: false, code: false, coins: false, quiz: false };
 
 function greedy(cents) {
   return DENOMS.map((d) => {
@@ -569,259 +643,330 @@ function arm(node, opts) {
   });
 }
 
+function renderQuestions(boxId, items, doneKey) {
+  const box = document.getElementById(boxId);
+  box.replaceChildren();
+  items.forEach((item, qi) => {
+    const wrap = el("fieldset", "q");
+    wrap.append(el("legend", null, item.q));
+    item.options.forEach((label, index) => {
+      const choice = el("label", "check");
+      if (item.revealed && index === item.answer) choice.classList.add("mark-ok");
+      if (item.revealed && item.picked === index && index !== item.answer) choice.classList.add("mark-bad");
+      const input = document.createElement("input");
+      input.type = "radio";
+      input.name = doneKey + "-" + qi;
+      input.checked = item.picked === index;
+      input.disabled = !!item.locked;
+      input.addEventListener("change", () => {
+        item.picked = index;
+        item.revealed = false;
+        wrap.querySelectorAll(".check").forEach((node) => node.classList.remove("mark-ok", "mark-bad"));
+        const status = wrap.querySelector(".status");
+        if (status) status.remove();
+      });
+      choice.append(input, el("span", "tick"), document.createTextNode(label));
+      wrap.append(choice);
+    });
+    const button = el("button", "btn", "Überprüfen");
+    button.type = "button";
+    button.disabled = !!item.locked;
+    button.addEventListener("click", () => {
+      if (item.picked == null) {
+        toast("Wähle zuerst eine Antwort.");
+        return;
+      }
+      item.revealed = true;
+      item.locked = item.picked === item.answer;
+      renderQuestions(boxId, items, doneKey);
+      done[doneKey] = items.every((question) => question.locked);
+      refreshProgress();
+    });
+    wrap.append(button);
+    if (item.revealed) {
+      wrap.append(el("div", "status " + (item.picked === item.answer ? "ok" : "bad"),
+        item.picked === item.answer ? "Richtig." : "Das Häkchen sitzt noch nicht an der passenden Antwort."));
+    }
+    box.append(wrap);
+  });
+}
+
 const warmup = [
   { q: "Von einem Tellerstapel nimmst du den Teller …", options: ["unten", "oben", "aus der Mitte"], answer: 1 },
   { q: "PUSH legt das neue Element …", options: ["unten an", "oben auf", "irgendwo in eine Lücke"], answer: 1 },
   { q: "Wie heißt dieses Prinzip?", options: ["FIFO: das älteste Element kommt zuerst heraus", "LIFO: das zuletzt gelegte Element kommt zuerst heraus", "Jedes Element darf direkt herausgenommen werden"], answer: 1 }
 ];
-function renderWarmup() {
-  const box = document.getElementById("warmup-box");
-  box.replaceChildren();
-  warmup.forEach((item, index) => {
-    const wrap = el("div", "q");
-    wrap.append(el("p", null, item.q));
-    const row = el("div", "row");
-    item.options.forEach((label, choice) => {
-      const button = el("button", "choice", label);
-      button.type = "button";
-      if (item.picked === choice) button.classList.add(choice === item.answer ? "ok" : "bad");
-      button.disabled = item.picked === item.answer;
-      button.addEventListener("click", () => {
-        item.picked = choice;
-        renderWarmup();
-        done.warmup = warmup.every((q) => q.picked === q.answer);
-        refreshProgress();
-      });
-      row.append(button);
-    });
-    wrap.append(row);
-    box.append(wrap);
-  });
-}
 
-const frames = [
-  { stack: [], out: [], text: "Der Stapel ist leer. Oben liegt noch nichts." },
-  { stack: ["Teller"], out: [], text: "PUSH(Teller). Der Teller liegt oben." },
-  { stack: ["Teller", "Tasse"], out: [], text: "PUSH(Tasse). Die Tasse liegt jetzt oben, der Teller darunter." },
-  { stack: ["Teller", "Tasse", "Glas"], out: [], text: "PUSH(Glas). Das Glas liegt oben." },
-  { stack: ["Teller", "Tasse"], out: ["Glas"], text: "POP(). Heraus kommt das Glas, weil es als Letztes abgelegt wurde." },
-  { stack: ["Teller"], out: ["Glas", "Tasse"], text: "POP(). Jetzt kommt die Tasse. Der Teller wartet ganz unten." }
+const GLEIS = [
+  { incoming: [1, 2, 3, 4], goal: [2, 4, 3, 1] },
+  { incoming: [1, 2, 3, 4, 5], goal: [3, 2, 5, 4, 1] }
 ];
-let frame = 0;
-let filmTimer = null;
-function renderFilm() {
-  const stack = document.getElementById("film-stack");
-  stack.replaceChildren();
-  const items = frames[frame].stack;
-  for (let index = items.length - 1; index >= 0; index -= 1) {
-    const block = el("div", "block b" + ((index % 4) + 1) + (index === items.length - 1 ? " drop-in" : ""), items[index]);
-    stack.append(block);
+const gleis = { level: 0, incoming: [], stack: [], out: [], hold: false, bad: false };
+
+function loadGleis(level) {
+  const spec = GLEIS[level];
+  gleis.level = level;
+  gleis.incoming = spec.incoming.slice();
+  gleis.stack = [];
+  gleis.out = [];
+  gleis.hold = false;
+  gleis.bad = false;
+}
+function renderGleis() {
+  const spec = GLEIS[gleis.level];
+  document.getElementById("gleis-kicker").textContent = "Aufgabe " + (gleis.level + 1) + " von " + GLEIS.length;
+  document.getElementById("gleis-goal").textContent = "Ziel der Ausfahrt: " + spec.goal.join("   ");
+  const incoming = document.getElementById("incoming");
+  incoming.replaceChildren();
+  gleis.incoming.forEach((n, index) => {
+    incoming.append(el("div", "block wagon b" + ((n - 1) % 4 + 1) + (index === 0 ? " top" : ""), String(n)));
+  });
+  const siding = document.getElementById("siding");
+  siding.replaceChildren();
+  for (let index = gleis.stack.length - 1; index >= 0; index -= 1) {
+    const n = gleis.stack[index];
+    siding.append(el("div", "block wagon b" + ((n - 1) % 4 + 1) + (index === gleis.stack.length - 1 ? " top" : ""), String(n)));
   }
-  stack.append(el("div", "cap", "unten"));
-  const out = document.getElementById("film-out");
-  out.replaceChildren();
-  frames[frame].out.forEach((name) => out.append(el("span", "tag", name)));
-  document.getElementById("film-text").textContent = frames[frame].text;
-  const box = document.getElementById("film-q");
-  if (frame === frames.length - 1) {
-    if (!box.childElementCount) {
-      box.append(el("p", null, "Was käme als Nächstes heraus?"));
-      const row = el("div", "row");
-      ["Glas", "Tasse", "Teller"].forEach((name) => {
-        const button = el("button", "choice", name);
-        button.type = "button";
-        button.addEventListener("click", () => {
-          const ok = name === "Teller";
-          button.classList.add(ok ? "ok" : "bad");
-          if (ok) {
-            done.film = true;
-            refreshProgress();
-            setStatusNode(box, true, "Genau. Der Teller lag ganz unten und kommt als Letztes.");
-          }
-        });
-        row.append(button);
-      });
-      box.append(row);
+  siding.append(el("div", "cap", "unten"));
+  const outgoing = document.getElementById("outgoing");
+  outgoing.replaceChildren();
+  gleis.out.forEach((n) => outgoing.append(el("div", "block wagon b" + ((n - 1) % 4 + 1), String(n))));
+  document.getElementById("gleis-push").disabled = gleis.hold || gleis.bad || !gleis.incoming.length;
+  document.getElementById("gleis-pop").disabled = gleis.hold || gleis.bad || !gleis.stack.length;
+  const hold = document.getElementById("gleis-hold");
+  hold.hidden = !gleis.hold;
+  if (gleis.hold && gleis.level < GLEIS.length - 1) {
+    const next = GLEIS[gleis.level + 1];
+    document.getElementById("gleis-hold-text").textContent = "Aufgabe " + (gleis.level + 1) + " ist geschafft. Als Nächstes ist das Ziel " + next.goal.join(", ") + ".";
+    document.getElementById("gleis-next").textContent = "Aufgabe " + (gleis.level + 2) + " beginnen";
+  }
+}
+document.getElementById("gleis-push").addEventListener("click", () => {
+  if (gleis.hold || gleis.bad || !gleis.incoming.length) return;
+  gleis.stack.push(gleis.incoming.shift());
+  document.getElementById("gleis-status").textContent = "";
+  renderGleis();
+});
+document.getElementById("gleis-pop").addEventListener("click", () => {
+  if (gleis.hold || gleis.bad || !gleis.stack.length) return;
+  const wagon = gleis.stack.pop();
+  gleis.out.push(wagon);
+  const goal = GLEIS[gleis.level].goal;
+  if (gleis.out[gleis.out.length - 1] !== goal[gleis.out.length - 1]) {
+    gleis.bad = true;
+    setStatus("gleis-status", false, "Wagen " + wagon + " sollte hier nicht ausfahren. Das Ziel ist " + goal.join(", ") + ". Von vorn setzt neu auf.");
+  } else if (gleis.out.length === goal.length) {
+    if (gleis.level < GLEIS.length - 1) {
+      gleis.hold = true;
+      setStatus("gleis-status", true, "Die Ausfahrt stimmt.");
+    } else {
+      done.gleis = true;
+      refreshProgress();
+      setStatus("gleis-status", true, "Beide Aufgaben stimmen. Die Wagen sind in der geforderten Reihenfolge ausgefahren.");
     }
+  } else {
+    document.getElementById("gleis-status").textContent = "";
+  }
+  renderGleis();
+});
+document.getElementById("gleis-reset").addEventListener("click", () => {
+  loadGleis(gleis.level);
+  document.getElementById("gleis-status").textContent = "";
+  renderGleis();
+});
+document.getElementById("gleis-next").addEventListener("click", () => {
+  if (!gleis.hold) return;
+  loadGleis(gleis.level + 1);
+  document.getElementById("gleis-status").textContent = "";
+  renderGleis();
+});
+
+const COLOR = { R: ["Rot", "rot"], G: ["Grün", "gruen"], B: ["Blau", "blau"] };
+const EUREKA = [
+  { cap: 4, tubes: [["B", "R", "B"], ["R", "B", "R"], []] },
+  { cap: 4, tubes: [["R", "G", "B"], ["G", "B", "R"], ["B", "R", "G"], []] }
+];
+const eureka = { level: 0, tubes: [], cap: 4, selected: null, history: [], hold: false };
+
+function cloneTubes(tubes) { return tubes.map((tube) => tube.slice()); }
+function loadEureka(level) {
+  eureka.level = level;
+  eureka.cap = EUREKA[level].cap;
+  eureka.tubes = cloneTubes(EUREKA[level].tubes);
+  eureka.selected = null;
+  eureka.history = [];
+  eureka.hold = false;
+}
+function pourTubes(tubes, from, to, cap) {
+  if (from === to) return null;
+  const source = tubes[from];
+  const target = tubes[to];
+  if (!source.length || target.length >= cap) return null;
+  const color = source[source.length - 1];
+  if (target.length && target[target.length - 1] !== color) return null;
+  let run = 0;
+  for (let i = source.length - 1; i >= 0 && source[i] === color; i -= 1) run += 1;
+  const move = Math.min(run, cap - target.length);
+  if (!move) return null;
+  const next = cloneTubes(tubes);
+  for (let i = 0; i < move; i += 1) next[to].push(next[from].pop());
+  return next;
+}
+function tubesSolved(tubes) {
+  return tubes.every((tube) => tube.every((color) => color === tube[0]));
+}
+function renderEureka() {
+  document.getElementById("eureka-kicker").textContent = "Rätsel " + (eureka.level + 1) + " von " + EUREKA.length;
+  const row = document.getElementById("flasks");
+  row.replaceChildren();
+  eureka.tubes.forEach((tube, index) => {
+    const wrap = el("div");
+    wrap.append(el("div", "small", "Röhrchen " + (index + 1)));
+    const flask = el("button", "flask" + (eureka.selected === index ? " selected" : ""));
+    flask.type = "button";
+    flask.disabled = eureka.hold;
+    tube.forEach((color, ballIndex) => {
+      const [name, cls] = COLOR[color];
+      flask.append(el("div", "ball " + cls + (ballIndex === tube.length - 1 ? " top" : ""), name));
+    });
+    for (let n = tube.length; n < eureka.cap; n += 1) flask.append(el("div", "ball empty"));
+    flask.addEventListener("click", () => onFlask(index));
+    wrap.append(flask);
+    wrap.append(el("div", "small", "unten"));
+    row.append(wrap);
+  });
+  document.getElementById("eureka-undo").disabled = eureka.hold || !eureka.history.length;
+  const hold = document.getElementById("eureka-hold");
+  hold.hidden = !eureka.hold;
+  if (eureka.hold) {
+    document.getElementById("eureka-hold-text").textContent = "Rätsel " + (eureka.level + 1) + " ist sortiert. Das nächste Rätsel hat drei Farben.";
+    document.getElementById("eureka-next").textContent = "Rätsel " + (eureka.level + 2) + " beginnen";
   }
 }
-function setStatusNode(box, ok, text) {
-  let node = box.querySelector(".status");
-  if (!node) {
-    node = el("div", "status");
-    box.append(node);
-  }
-  node.textContent = text;
-  node.className = "status " + (ok ? "ok" : "bad");
-}
-document.getElementById("film-prev").addEventListener("click", () => {
-  frame = Math.max(0, frame - 1);
-  renderFilm();
-});
-document.getElementById("film-next").addEventListener("click", () => {
-  frame = Math.min(frames.length - 1, frame + 1);
-  renderFilm();
-});
-document.getElementById("film-play").addEventListener("click", () => {
-  clearInterval(filmTimer);
-  frame = 0;
-  renderFilm();
-  filmTimer = setInterval(() => {
-    if (frame >= frames.length - 1) {
-      clearInterval(filmTimer);
+function onFlask(index) {
+  if (eureka.hold) return;
+  if (eureka.selected == null) {
+    if (!eureka.tubes[index].length) {
+      toast("Dieses Röhrchen ist leer.");
       return;
     }
-    frame += 1;
-    renderFilm();
-  }, 1300);
-});
-
-let target = [2, 4, 1, 3];
-let tower = [];
-let tray = [1, 2, 3, 4];
-let just = null;
-function renderPile(node, items, kind) {
-  node.replaceChildren();
-  const ordered = kind === "tray" ? items : items.slice().reverse();
-  ordered.forEach((id) => {
-    const index = items.indexOf(id);
-    const top = index === items.length - 1;
-    const block = el("div", "block b" + id + (just === kind + id ? " drop-in" : ""), String(id));
-    block.setAttribute("role", "button");
-    block.tabIndex = 0;
-    block.setAttribute("aria-label", "Block " + id);
-    if (kind === "tower" && !top) {
-      block.classList.add("locked");
-      const onlyTop = () => toast("Nur der oberste Block lässt sich wegnehmen.");
-      arm(block, { reject: onlyTop, click: onlyTop });
-    } else if (kind !== "target") {
-      arm(block, {
-        label: String(id),
-        className: "block b" + id,
-        click: () => {
-          if (kind === "tray") moveTower(id, "tower");
-          else moveTower(id, "tray");
-        },
-        drop: (zone) => moveTower(id, zone)
-      });
-    }
-    node.append(block);
-  });
-  node.append(el("div", "cap", kind === "tray" ? "Ablage" : "unten"));
-}
-function renderTower() {
-  renderPile(document.getElementById("tray"), tray, "tray");
-  renderPile(document.getElementById("tower"), tower, "tower");
-  renderPile(document.getElementById("target"), target, "target");
-  just = null;
-}
-function moveTower(id, zone) {
-  const fromTray = tray.includes(id) && tower[tower.length - 1] !== id;
-  const fromTower = tower[tower.length - 1] === id;
-  if (zone === "tower" && fromTray) {
-    tray = tray.filter((n) => n !== id);
-    tower.push(id);
-    just = "tower" + id;
-  } else if (zone === "tray" && fromTower) {
-    tower.pop();
-    tray.push(id);
-    just = "tray" + id;
-  } else if (zone === "tower" && fromTower) {
+    eureka.selected = index;
+    renderEureka();
     return;
+  }
+  if (eureka.selected === index) {
+    eureka.selected = null;
+    renderEureka();
+    return;
+  }
+  const next = pourTubes(eureka.tubes, eureka.selected, index, eureka.cap);
+  if (!next) {
+    toast("So geht das Kippen nicht. Oben auf dem Ziel muss dieselbe Farbe liegen, oder das Röhrchen ist leer. Es muss noch Platz sein.");
+    return;
+  }
+  eureka.history.push(cloneTubes(eureka.tubes));
+  eureka.tubes = next;
+  eureka.selected = null;
+  if (tubesSolved(eureka.tubes)) {
+    if (eureka.level < EUREKA.length - 1) {
+      eureka.hold = true;
+      setStatus("eureka-status", true, "Jede Farbe hat ihr Röhrchen.");
+    } else {
+      done.eureka = true;
+      refreshProgress();
+      setStatus("eureka-status", true, "Beide Rätsel sind sortiert. In jedem Röhrchen liegt nur noch eine Farbe.");
+    }
   } else {
-    toast("Ein Block kommt oben auf den Stapel. Zurück in die Ablage geht nur der oberste.");
+    document.getElementById("eureka-status").textContent = "";
   }
-  renderTower();
+  renderEureka();
 }
-document.getElementById("tower-check").addEventListener("click", () => {
-  const ok = tower.join() === target.join() && tray.length === 0;
-  setStatus("tower-status", ok, ok ? "Der Stapel entspricht dem Ziel." : "Noch nicht. Unten beginnt die Reihe, oben liegt der letzte Block.");
-  if (ok) {
-    done.tower = true;
-    refreshProgress();
-  }
+document.getElementById("eureka-undo").addEventListener("click", () => {
+  const previous = eureka.history.pop();
+  if (!previous) return;
+  eureka.tubes = previous;
+  eureka.selected = null;
+  document.getElementById("eureka-status").textContent = "";
+  renderEureka();
 });
-document.getElementById("tower-reset").addEventListener("click", () => {
-  tower = [];
-  tray = [1, 2, 3, 4];
-  document.getElementById("tower-status").textContent = "";
-  renderTower();
+document.getElementById("eureka-reset").addEventListener("click", () => {
+  loadEureka(eureka.level);
+  document.getElementById("eureka-status").textContent = "";
+  renderEureka();
 });
-document.getElementById("tower-new").addEventListener("click", () => {
-  const next = [1, 2, 3, 4];
-  for (let i = next.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [next[i], next[j]] = [next[j], next[i]];
-  }
-  target = next;
-  tower = [];
-  tray = [1, 2, 3, 4];
-  document.getElementById("tower-status").textContent = "";
-  renderTower();
+document.getElementById("eureka-next").addEventListener("click", () => {
+  if (!eureka.hold) return;
+  loadEureka(eureka.level + 1);
+  document.getElementById("eureka-status").textContent = "";
+  renderEureka();
 });
 
 const crates = { lager: ["A", "M", "K"], beiseite: [], laster: [] };
-let crateJust = null;
+let hand = null;
 function renderCrates() {
   ["lager", "beiseite", "laster"].forEach((name) => {
     const node = document.getElementById(name);
     node.replaceChildren();
-    crates[name].slice().reverse().forEach((id) => {
-      const index = crates[name].indexOf(id);
-      const top = index === crates[name].length - 1;
-      const block = el("div", "crate c" + id + (crateJust === name + id ? " drop-in" : ""), id);
-      block.setAttribute("role", "button");
-      block.tabIndex = 0;
-      block.setAttribute("aria-label", "Kiste " + id + " im " + name);
-      if (!top) {
-        block.classList.add("locked");
-        const onlyTop = () => toast("Nur die oberste Kiste lässt sich bewegen.");
-        arm(block, { reject: onlyTop, click: onlyTop });
-      } else {
-        arm(block, {
-          label: id,
-          className: "crate c" + id,
-          drop: (zone) => moveCrate(name, zone)
-        });
-      }
-      node.append(block);
-    });
+    const items = crates[name];
+    for (let index = items.length - 1; index >= 0; index -= 1) {
+      const id = items[index];
+      node.append(el("div", "crate c" + id + (index === items.length - 1 ? " top" : ""), id));
+    }
     node.append(el("div", "cap", "unten"));
+    document.getElementById("pop-" + name).disabled = !!hand || !items.length;
+    document.getElementById("push-" + name).disabled = !hand;
   });
-  crateJust = null;
+  const handNode = document.getElementById("hand");
+  handNode.replaceChildren(document.createTextNode(hand ? "In der Hand: " : "In der Hand: leer"));
+  if (hand) handNode.append(el("div", "crate c" + hand, hand));
 }
-function moveCrate(from, to) {
-  if (from === to) return;
-  const src = crates[from];
-  if (!src.length) return;
-  const id = src[src.length - 1];
-  if (to === "laster" && (id !== "A" || crates.laster.length)) {
-    toast("Auf den Laster kommt nur die Kiste A.");
+function popCrate(name) {
+  if (hand) {
+    toast("Die Hand ist belegt. Lege die Kiste zuerst mit PUSH ab.");
     return;
   }
-  src.pop();
-  crates[to].push(id);
-  crateJust = to + id;
+  const stack = crates[name];
+  if (!stack.length) {
+    toast("Dieser Stapel ist leer.");
+    return;
+  }
+  hand = stack.pop();
+  document.getElementById("crate-status").textContent = "";
   renderCrates();
 }
+function pushCrate(name) {
+  if (!hand) {
+    toast("Die Hand ist leer. Hole zuerst mit POP eine Kiste.");
+    return;
+  }
+  if (name === "laster" && (hand !== "A" || crates.laster.length)) {
+    toast("Auf den Laster kommt nur die Kiste A, und nur als einzige Kiste.");
+    return;
+  }
+  crates[name].push(hand);
+  hand = null;
+  document.getElementById("crate-status").textContent = "";
+  renderCrates();
+}
+["lager", "beiseite", "laster"].forEach((name) => {
+  document.getElementById("pop-" + name).addEventListener("click", () => popCrate(name));
+  document.getElementById("push-" + name).addEventListener("click", () => pushCrate(name));
+});
 document.getElementById("crate-check").addEventListener("click", () => {
-  const ok = crates.laster.join() === "A" && crates.beiseite.length === 0 && crates.lager.join() === "M,K";
+  const ok = !hand && crates.laster.join() === "A" && crates.beiseite.length === 0 && crates.lager.join() === "M,K";
   setStatus("crate-status", ok, ok
-    ? "A ist auf dem Laster. M und K liegen wieder im Lager, in der alten Reihenfolge."
-    : "A soll allein auf dem Laster liegen. M und K kommen zurück aufs Lager, M unten und K oben.");
+    ? "A ist auf dem Laster. M und K liegen wieder im Lager, M unten und K oben."
+    : "A soll allein auf dem Laster liegen. M und K kommen zurück aufs Lager, M unten und K oben. Die Hand ist dann leer.");
   if (ok) {
     done.crates = true;
     refreshProgress();
   }
 });
-document.getElementById("crate-aside").addEventListener("click", () => moveCrate("lager", "beiseite"));
-document.getElementById("crate-back").addEventListener("click", () => moveCrate("beiseite", "lager"));
-document.getElementById("crate-truck").addEventListener("click", () => moveCrate("lager", "laster"));
-document.getElementById("crate-unload").addEventListener("click", () => moveCrate("laster", "lager"));
 document.getElementById("crate-reset").addEventListener("click", () => {
   crates.lager = ["A", "M", "K"];
   crates.beiseite = [];
   crates.laster = [];
+  hand = null;
   document.getElementById("crate-status").textContent = "";
   renderCrates();
 });
@@ -830,7 +975,8 @@ const coin = {
   committed: DENOMS.map(() => 5),
   ops: [],
   tx: 0,
-  tries: 0
+  tries: 0,
+  hold: false
 };
 function preview() {
   const stacks = coin.committed.slice();
@@ -844,17 +990,46 @@ function opText(op) {
 function renderCoins() {
   const finished = coin.tx >= TX.length;
   const tx = finished ? null : TX[coin.tx];
-  document.getElementById("tx-title").textContent = finished ? "Alle vier Vorgänge sind geprüft." : tx.title;
+  const active = !finished && !coin.hold;
+  const kicker = document.getElementById("tx-kicker");
+  const what = document.getElementById("tx-what");
+  const hold = document.getElementById("tx-hold");
+  if (finished) {
+    kicker.textContent = "Teilaufgaben abgeschlossen";
+    document.getElementById("tx-title").textContent = "Zusatzaufgabe";
+    what.textContent = "Die vier Zahlungsvorgänge sind geprüft.";
+    hold.hidden = true;
+  } else if (coin.hold) {
+    kicker.textContent = "Teilaufgabe " + (coin.tx + 1) + " von 4 erledigt";
+    document.getElementById("tx-title").textContent = tx.title;
+    what.textContent = "Diese Teilaufgabe bleibt stehen, bis du die nächste selbst startest.";
+    hold.hidden = false;
+    const next = TX[coin.tx + 1];
+    document.getElementById("tx-hold-text").textContent = next
+      ? "Als Nächstes kommt Teilaufgabe " + (coin.tx + 2) + " von 4: " + next.title + "."
+      : "Als Nächstes kommt die Zusatzaufgabe: Wie viele Münzen liegen in jedem Stapel?";
+    document.getElementById("tx-continue").textContent = next
+      ? "Teilaufgabe " + (coin.tx + 2) + " beginnen"
+      : "Zur Zusatzaufgabe";
+  } else {
+    kicker.textContent = "Teilaufgabe " + (coin.tx + 1) + " von 4";
+    document.getElementById("tx-title").textContent = tx.title;
+    what.textContent = tx.kind === "in"
+      ? "Einzahlung. Lege Münzen mit PUSH auf die Stapel."
+      : "Auszahlung. Nimm Münzen mit POP von oben aus den Stapeln.";
+    hold.hidden = true;
+  }
   document.getElementById("tx-steps").replaceChildren(...TX.map((_, i) => {
-    const step = el("div", "step" + (i < coin.tx ? " did" : i === coin.tx ? " on" : ""), String(i + 1));
-    return step;
+    const did = i < coin.tx || (coin.hold && i === coin.tx);
+    const on = active && i === coin.tx;
+    return el("div", "step" + (did ? " did" : on ? " on" : ""), String(i + 1));
   }));
   const moved = coin.ops.reduce((sum, op) => sum + DENOMS[op.i].cents, 0);
-  document.getElementById("tx-sum").textContent = finished ? "" : "Bisher " + euro(moved) + " von " + euro(tx.cents);
+  document.getElementById("tx-sum").textContent = active ? "Bisher " + euro(moved) + " von " + euro(tx.cents) : (coin.hold ? "Dieser Vorgang ist geprüft." : "");
   const palette = document.getElementById("palette");
   palette.replaceChildren();
-  document.getElementById("payout").hidden = finished || tx.kind !== "out";
-  if (!finished && tx.kind === "in") {
+  document.getElementById("payout").hidden = !active || tx.kind !== "out";
+  if (active && tx.kind === "in") {
     DENOMS.forEach((d, i) => {
       const button = el("button", "coin " + d.cls, d.short);
       button.type = "button";
@@ -884,7 +1059,7 @@ function renderCoins() {
       for (let n = 0; n < stacks[i]; n += 1) {
         const disc = el("div", "coin " + d.cls, d.short);
         const top = n === stacks[i] - 1;
-        if (!finished && tx.kind === "out" && top) {
+        if (active && tx.kind === "out" && top) {
           arm(disc, {
             label: d.short,
             className: "coin-ghost coin " + d.cls,
@@ -894,7 +1069,7 @@ function renderCoins() {
               else toast("Ziehe die Münze aus dem Röhrchen heraus.");
             }
           });
-        } else if (!finished && tx.kind === "out") {
+        } else if (active && tx.kind === "out") {
           const onlyTop = () => toast("Nur die oberste Münze kann entnommen werden.");
           arm(disc, { reject: onlyTop, click: onlyTop });
         }
@@ -910,16 +1085,16 @@ function renderCoins() {
   coin.ops.forEach((op) => list.append(el("li", null, opText(op))));
   document.getElementById("bonus").hidden = !finished;
   ["op-undo", "op-clear", "op-check"].forEach((id) => {
-    document.getElementById(id).disabled = finished;
+    document.getElementById(id).disabled = finished || coin.hold;
   });
 }
 function pushCoin(i) {
-  if (coin.tx >= TX.length || TX[coin.tx].kind !== "in") return;
+  if (coin.hold || coin.tx >= TX.length || TX[coin.tx].kind !== "in") return;
   coin.ops.push({ i, dir: 1 });
   renderCoins();
 }
 function popCoin(i) {
-  if (coin.tx >= TX.length || TX[coin.tx].kind !== "out") return;
+  if (coin.hold || coin.tx >= TX.length || TX[coin.tx].kind !== "out") return;
   if (preview()[i] <= 0) {
     toast("Dieser Stapel ist leer.");
     return;
@@ -963,9 +1138,16 @@ document.getElementById("op-check").addEventListener("click", () => {
   }
   coin.committed = preview();
   coin.ops = [];
-  coin.tx += 1;
   coin.tries = 0;
-  setStatus("coin-status", true, coin.tx >= TX.length ? "Alle Vorgänge stimmen. Weiter zur Zusatzaufgabe." : "Richtig. Weiter mit dem nächsten Vorgang.");
+  coin.hold = true;
+  setStatus("coin-status", true, "Teilaufgabe " + (coin.tx + 1) + " stimmt.");
+  renderCoins();
+});
+document.getElementById("tx-continue").addEventListener("click", () => {
+  if (!coin.hold) return;
+  coin.hold = false;
+  coin.tx += 1;
+  document.getElementById("coin-status").textContent = "";
   renderCoins();
 });
 
@@ -1039,8 +1221,8 @@ function renderCode() {
 document.getElementById("code-check").addEventListener("click", () => {
   const ok = code.join("\n") === lines.join("\n");
   setStatus("code-status", ok, ok
-    ? "Passt. Zuerst der leere Stapel, dann Teller, dann Tasse. POP holt die Tasse."
-    : "POP soll die Tasse holen. Der Teller muss vorher im Stapel liegen und ganz unten bleiben.");
+    ? "Die Reihenfolge stimmt. Im Stapel liegt nur der Teller. Die Variable oben enthält die Tasse."
+    : "Noch nicht. Am Ende soll im Stapel nur der Teller liegen und die Variable oben die Tasse enthalten.");
   if (ok) {
     done.code = true;
     refreshProgress();
@@ -1054,34 +1236,10 @@ document.getElementById("code-mix").addEventListener("click", () => {
 
 const quiz = [
   { q: "PUSH(1), PUSH(2), PUSH(3), POP(). Was liegt jetzt oben?", options: ["1", "2", "3"], answer: 1 },
-  { q: "Was passiert bei POP(), wenn der Stapel leer ist?", options: ["Es kommt 0 heraus", "Der Aufruf ist nicht möglich", "Es kommt das älteste Element heraus"], answer: 1 },
-  { q: "Ein Drucker druckt immer den ältesten Auftrag zuerst. Das ist …", options: ["ein Stapelspeicher", "eine Warteschlange", "ein sortiertes Array"], answer: 1 },
-  { q: "Die Zurück-Taste im Browser holt die zuletzt besuchte Seite. Das passt zu …", options: ["einem Stapel", "einer Warteschlange", "einer verketteten Liste ohne Regel"], answer: 0 }
+  { q: "Was passiert bei POP(), wenn der Stapel leer ist?", options: ["Es kommt 0 heraus", "Der Aufruf ist nicht möglich", "Es kommt das zuerst abgelegte Element heraus"], answer: 1 },
+  { q: "Worauf kannst du bei einem Stapel direkt zugreifen?", options: ["Auf jedes Element, wie in einem Array über den Index", "Nur auf das oberste Element", "Nur auf das unterste Element"], answer: 1 },
+  { q: "Was unterscheidet den Stapel von einer verketteten Liste?", options: ["Beim Stapel legt man nur oben ab und nimmt nur oben weg. Bei der verketteten Liste geht das auch in der Mitte.", "Beide erlauben den Zugriff auf jedes Element über einen Index.", "Der Stapel hält die Elemente immer sortiert."], answer: 0 }
 ];
-function renderQuiz() {
-  const box = document.getElementById("quiz-box");
-  box.replaceChildren();
-  quiz.forEach((item) => {
-    const wrap = el("div", "q");
-    wrap.append(el("p", null, item.q));
-    const row = el("div", "row");
-    item.options.forEach((label, choice) => {
-      const button = el("button", "choice", label);
-      button.type = "button";
-      if (item.picked === choice) button.classList.add(choice === item.answer ? "ok" : "bad");
-      button.disabled = item.picked === item.answer;
-      button.addEventListener("click", () => {
-        item.picked = choice;
-        renderQuiz();
-        done.quiz = quiz.every((q) => q.picked === q.answer);
-        refreshProgress();
-      });
-      row.append(button);
-    });
-    wrap.append(row);
-    box.append(wrap);
-  });
-}
 
 function selfTest() {
   let stacks = DENOMS.map(() => 5);
@@ -1093,16 +1251,49 @@ function selfTest() {
   });
   if (stacks.join(",") !== "4,6,4,6,5,4,6,6") throw new Error(stacks.join(","));
   if (greedy(389).join(",") !== "1,1,1,1,1,1,2,0") throw new Error("Beispiel 3,89");
+  function play(input, steps) {
+    const incoming = input.slice();
+    const stack = [];
+    const out = [];
+    steps.forEach((step) => {
+      if (step === "push") stack.push(incoming.shift());
+      else out.push(stack.pop());
+    });
+    return out.join(",");
+  }
+  if (play([1, 2, 3, 4], ["push", "push", "pop", "push", "push", "pop", "pop", "pop"]) !== "2,4,3,1") throw new Error("Gleis 1");
+  if (play([1, 2, 3, 4, 5], ["push", "push", "push", "pop", "pop", "push", "push", "pop", "pop", "pop"]) !== "3,2,5,4,1") throw new Error("Gleis 2");
+  EUREKA.forEach((level) => {
+    const key = (tubes) => tubes.map((tube) => tube.join(",")).join("|");
+    const queue = [cloneTubes(level.tubes)];
+    const seen = new Set([key(queue[0])]);
+    let found = false;
+    while (queue.length) {
+      const current = queue.shift();
+      if (tubesSolved(current) && key(current) !== key(level.tubes)) { found = true; break; }
+      for (let from = 0; from < current.length; from += 1) {
+        for (let to = 0; to < current.length; to += 1) {
+          const next = pourTubes(current, from, to, level.cap);
+          if (!next || seen.has(key(next))) continue;
+          seen.add(key(next));
+          queue.push(next);
+        }
+      }
+    }
+    if (!found) throw new Error("Röhrchen");
+  });
 }
 selfTest();
-renderWarmup();
-renderFilm();
-renderTower();
+renderQuestions("warmup-box", warmup, "warmup");
+loadGleis(0);
+renderGleis();
+loadEureka(0);
+renderEureka();
 renderCrates();
 renderCoins();
 code = shuffle(lines);
 renderCode();
-renderQuiz();
+renderQuestions("quiz-box", quiz, "quiz");
 refreshProgress();
 </script>
 </body>

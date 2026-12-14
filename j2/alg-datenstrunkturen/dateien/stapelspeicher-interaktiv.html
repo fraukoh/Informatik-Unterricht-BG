@@ -393,10 +393,10 @@
 
   <section class="card" id="eureka">
     <h2>3) Röhrchen sortieren</h2>
-    <p>Wie bei Dr. Eureka liegen Kugeln in Röhrchen übereinander. Klicke zuerst das Röhrchen, aus dem du kippst, danach das Zielröhrchen. Es bewegt sich nur die oberste Farbe: alle Kugeln dieser Farbe, die direkt oben aneinanderliegen. Das Ziel muss leer sein oder oben dieselbe Farbe haben, und es muss Platz sein. Am Ende liegt in jedem Röhrchen nur noch eine Farbe.</p>
+    <p>Das Ziel: die Kugeln nach Farben sortieren. Am Ende liegt in jedem Röhrchen nur noch eine Farbe. Klicke zuerst das Röhrchen, aus dem du kippst, danach das Zielröhrchen. Es kippt immer nur eine Kugel, und zwar die oberste. Auch wenn direkt darunter dieselbe Farbe liegt, bleibt diese Kugel liegen. Das Zielröhrchen muss leer sein oder oben dieselbe Farbe haben, und es muss Platz für diese eine Kugel sein.</p>
     <div class="task-banner">
       <span class="pill" id="eureka-kicker">Rätsel 1 von 2</span>
-      <p id="eureka-what">Die weiße Umrandung markiert die oberste Kugel.</p>
+      <p id="eureka-what">Die weiße Umrandung zeigt die eine Kugel, die als Nächstes kippt.</p>
     </div>
     <div class="flask-row" id="flasks"></div>
     <div class="hold-panel" id="eureka-hold" hidden>
@@ -404,7 +404,7 @@
       <button class="btn" id="eureka-next" type="button">Nächstes Rätsel beginnen</button>
     </div>
     <div class="row">
-      <button class="btn secondary" id="eureka-undo" type="button">Letzten Guss zurück</button>
+      <button class="btn secondary" id="eureka-undo" type="button">Letzte Kugel zurück</button>
       <button class="btn secondary" id="eureka-reset" type="button">Von vorn</button>
     </div>
     <div class="status" id="eureka-status" role="status"></div>
@@ -502,6 +502,28 @@
     <div id="quiz-box"></div>
   </section>
 
+  <section class="card" id="ablesen">
+    <h2>8) Stapel ablesen</h2>
+    <p>Das Programm ist vorgegeben. Führe es im Kopf aus. Lege danach den Stapel so, wie er am Ende aussieht: die unterste Position zuerst, jede weitere Kugel oben darauf.</p>
+    <div class="task-banner">
+      <span class="pill" id="read-kicker">Programm 1 von 2</span>
+      <p id="read-count" class="small"></p>
+    </div>
+    <ol class="op-list" id="read-code"></ol>
+    <p class="small">Dein Stapel, unten nach oben</p>
+    <div class="pile stack-col" id="read-stack"></div>
+    <div class="row" id="read-pieces"></div>
+    <div class="hold-panel" id="read-hold" hidden>
+      <p id="read-hold-text"></p>
+      <button class="btn" id="read-next" type="button">Nächstes Programm beginnen</button>
+    </div>
+    <div class="row">
+      <button class="btn secondary" id="read-undo" type="button">Oberstes entfernen</button>
+      <button class="btn" id="read-check" type="button">Stapel prüfen</button>
+    </div>
+    <div class="status" id="read-status" role="status"></div>
+  </section>
+
   <section class="card">
     <h2>Spickzettel</h2>
     <div class="sheet">
@@ -529,7 +551,7 @@ const TX = [
   { kind: "in", cents: 379, title: "Einzahlung: 3,79 Euro" },
   { kind: "out", cents: 599, title: "Auszahlung: 5,99 Euro" }
 ];
-const done = { warmup: false, gleis: false, eureka: false, crates: false, code: false, coins: false, quiz: false };
+const done = { warmup: false, gleis: false, eureka: false, crates: false, code: false, coins: false, quiz: false, read: false };
 
 function greedy(cents) {
   return DENOMS.map((d) => {
@@ -804,12 +826,8 @@ function pourTubes(tubes, from, to, cap) {
   if (!source.length || target.length >= cap) return null;
   const color = source[source.length - 1];
   if (target.length && target[target.length - 1] !== color) return null;
-  let run = 0;
-  for (let i = source.length - 1; i >= 0 && source[i] === color; i -= 1) run += 1;
-  const move = Math.min(run, cap - target.length);
-  if (!move) return null;
   const next = cloneTubes(tubes);
-  for (let i = 0; i < move; i += 1) next[to].push(next[from].pop());
+  next[to].push(next[from].pop());
   return next;
 }
 function tubesSolved(tubes) {
@@ -861,7 +879,7 @@ function onFlask(index) {
   }
   const next = pourTubes(eureka.tubes, eureka.selected, index, eureka.cap);
   if (!next) {
-    toast("So geht das Kippen nicht. Oben auf dem Ziel muss dieselbe Farbe liegen, oder das Röhrchen ist leer. Es muss noch Platz sein.");
+    toast("Es kippt nur die eine oberste Kugel. Das Ziel muss leer sein oder oben dieselbe Farbe haben, und es muss Platz sein.");
     return;
   }
   eureka.history.push(cloneTubes(eureka.tubes));
@@ -1241,6 +1259,115 @@ const quiz = [
   { q: "Was unterscheidet den Stapel von einer verketteten Liste?", options: ["Beim Stapel legt man nur oben ab und nimmt nur oben weg. Bei der verketteten Liste geht das auch in der Mitte.", "Beide erlauben den Zugriff auf jedes Element über einen Index.", "Der Stapel hält die Elemente immer sortiert."], answer: 0 }
 ];
 
+const READS = [
+  {
+    steps: [
+      ["push", "T"], ["push", "U"], ["push", "R"], ["pop"],
+      ["push", "M"], ["push", "S"], ["pop"],
+      ["push", "P"], ["pop"],
+      ["push", "E"], ["push", "L"], ["pop"],
+      ["push", "N"]
+    ]
+  },
+  {
+    steps: [
+      ["push", "1"], ["push", "2"], ["push", "3"], ["push", "4"], ["pop"], ["pop"],
+      ["push", "5"], ["push", "6"], ["pop"],
+      ["push", "7"], ["pop"], ["pop"],
+      ["push", "8"]
+    ]
+  }
+];
+function stackAfter(steps) {
+  const stack = [];
+  steps.forEach(([op, value]) => {
+    if (op === "push") stack.push(value);
+    else stack.pop();
+  });
+  return stack;
+}
+READS.forEach((program) => { program.stack = stackAfter(program.steps); });
+const readTask = { level: 0, guess: [], hold: false };
+
+function loadRead(level) {
+  readTask.level = level;
+  readTask.guess = [];
+  readTask.hold = false;
+}
+function renderRead() {
+  const program = READS[readTask.level];
+  document.getElementById("read-kicker").textContent = "Programm " + (readTask.level + 1) + " von " + READS.length;
+  document.getElementById("read-count").textContent = program.steps.length + " Befehle. Der Stapel ist am Anfang leer.";
+  const code = document.getElementById("read-code");
+  code.replaceChildren();
+  program.steps.forEach(([op, value]) => {
+    code.append(el("li", null, op === "push" ? "PUSH(\"" + value + "\")" : "POP()"));
+  });
+  const pile = document.getElementById("read-stack");
+  pile.replaceChildren();
+  for (let index = readTask.guess.length - 1; index >= 0; index -= 1) {
+    const value = readTask.guess[index];
+    pile.append(el("div", "block b" + ((index % 4) + 1) + (index === readTask.guess.length - 1 ? " top" : ""), value));
+  }
+  pile.append(el("div", "cap", "unten"));
+  const pieces = document.getElementById("read-pieces");
+  pieces.replaceChildren();
+  const used = {};
+  readTask.guess.forEach((value) => { used[value] = (used[value] || 0) + 1; });
+  const seen = {};
+  program.steps.forEach(([, value]) => {
+    if (!value || seen[value]) return;
+    seen[value] = true;
+    const button = el("button", "btn secondary", value);
+    button.type = "button";
+    button.disabled = readTask.hold || done.read || !!used[value];
+    button.addEventListener("click", () => {
+      if (readTask.hold || done.read) return;
+      readTask.guess.push(value);
+      document.getElementById("read-status").textContent = "";
+      renderRead();
+    });
+    pieces.append(button);
+  });
+  const hold = document.getElementById("read-hold");
+  hold.hidden = !readTask.hold;
+  if (readTask.hold) {
+    document.getElementById("read-hold-text").textContent = "Programm " + (readTask.level + 1) + " stimmt. Das nächste Programm hat wieder mindestens 10 Befehle.";
+    document.getElementById("read-next").textContent = "Programm " + (readTask.level + 2) + " beginnen";
+  }
+  document.getElementById("read-undo").disabled = readTask.hold || done.read || !readTask.guess.length;
+  document.getElementById("read-check").disabled = readTask.hold || done.read;
+}
+document.getElementById("read-undo").addEventListener("click", () => {
+  if (readTask.hold || done.read) return;
+  readTask.guess.pop();
+  document.getElementById("read-status").textContent = "";
+  renderRead();
+});
+document.getElementById("read-check").addEventListener("click", () => {
+  const program = READS[readTask.level];
+  const ok = readTask.guess.join() === program.stack.join();
+  if (!ok) {
+    setStatus("read-status", false, "Der Stapel sieht noch anders aus. Unten liegt, was zuerst liegen blieb. Oben liegt, was als Letztes abgelegt wurde und nicht per POP wegkam.");
+    return;
+  }
+  if (readTask.level < READS.length - 1) {
+    readTask.hold = true;
+    setStatus("read-status", true, "Der Stapel stimmt.");
+    renderRead();
+    return;
+  }
+  done.read = true;
+  refreshProgress();
+  setStatus("read-status", true, "Beide Stapel stimmen.");
+  renderRead();
+});
+document.getElementById("read-next").addEventListener("click", () => {
+  loadRead(readTask.level + 1);
+  document.getElementById("read-status").textContent = "";
+  renderRead();
+});
+
 function selfTest() {
   let stacks = DENOMS.map(() => 5);
   TX.forEach((tx) => {
@@ -1282,6 +1409,9 @@ function selfTest() {
     }
     if (!found) throw new Error("Röhrchen");
   });
+  if (READS.some((program) => program.steps.length < 10)) throw new Error("zu kurz");
+  if (READS[0].stack.join() !== "T,U,M,E,N") throw new Error(READS[0].stack.join());
+  if (READS[1].stack.join() !== "1,2,8") throw new Error(READS[1].stack.join());
 }
 selfTest();
 renderQuestions("warmup-box", warmup, "warmup");
@@ -1294,6 +1424,8 @@ renderCoins();
 code = shuffle(lines);
 renderCode();
 renderQuestions("quiz-box", quiz, "quiz");
+loadRead(0);
+renderRead();
 refreshProgress();
 </script>
 </body>

@@ -504,13 +504,15 @@
 
   <section class="card" id="ablesen">
     <h2>8) Stapel ablesen</h2>
-    <p>Jeder Buchstabe aus dem Satz „Turm spielen“ kommt im Programm vor. Führe PUSH und POP im Kopf aus. Am Ende liegt auf dem Stapel ein anderes Wort. Lege es so hin, wie der Stapel aussieht: zuerst den untersten Buchstaben, dann jeden weiteren oben darauf. Das Wort liest du von unten nach oben.</p>
+    <p>Unten liegt schon TURMSPIEL: T ganz unten, L ganz oben. Führe danach die Befehle aus. POP nimmt den obersten Buchstaben weg, PUSH legt einen Buchstaben oben auf. Am Ende steht ein anderes Wort auf dem Stapel. Lege dieses Wort hin: zuerst den untersten Buchstaben, dann jeden weiteren oben darauf. Das Wort liest du von unten nach oben.</p>
     <div class="task-banner">
-      <span class="pill" id="read-kicker">Programm 1 von 2</span>
+      <span class="pill" id="read-kicker">Anfang: TURMSPIEL</span>
       <p id="read-count" class="small"></p>
     </div>
+    <p class="small">Am Anfang, unten nach oben</p>
+    <div class="pile stack-col" id="read-start"></div>
     <ol class="op-list" id="read-code"></ol>
-    <p class="small">Dein Stapel, unten nach oben</p>
+    <p class="small">Am Ende, unten nach oben</p>
     <div class="pile stack-col" id="read-stack"></div>
     <div class="row" id="read-pieces"></div>
     <div class="hold-panel" id="read-hold" hidden>
@@ -1261,23 +1263,22 @@ const quiz = [
 
 const READS = [
   {
+    start: ["T", "U", "R", "M", "S", "P", "I", "E", "L"],
     steps: [
-      ["push", "T"], ["push", "U"], ["push", "R"], ["push", "M"],
-      ["push", "S"], ["push", "P"], ["push", "I"], ["push", "E"],
-      ["push", "L"], ["push", "E"], ["pop"],
-      ["push", "N"], ["pop"]
+      ["pop"], ["pop"], ["pop"], ["pop"], ["pop"], ["pop"], ["pop"], ["pop"], ["pop"],
+      ["push", "M"], ["push", "E"], ["push", "I"], ["push", "S"], ["push", "T"], ["push", "E"], ["push", "R"]
     ]
   }
 ];
-function stackAfter(steps) {
-  const stack = [];
+function stackAfter(start, steps) {
+  const stack = start.slice();
   steps.forEach(([op, value]) => {
     if (op === "push") stack.push(value);
     else stack.pop();
   });
   return stack;
 }
-READS.forEach((program) => { program.stack = stackAfter(program.steps); });
+READS.forEach((program) => { program.stack = stackAfter(program.start, program.steps); });
 const readTask = { level: 0, guess: [], hold: false };
 
 function loadRead(level) {
@@ -1287,8 +1288,15 @@ function loadRead(level) {
 }
 function renderRead() {
   const program = READS[readTask.level];
-  document.getElementById("read-kicker").textContent = "Satz „Turm spielen“";
-  document.getElementById("read-count").textContent = program.steps.length + " Befehle. Der Stapel ist am Anfang leer.";
+  document.getElementById("read-kicker").textContent = "Anfang: " + program.start.join("");
+  document.getElementById("read-count").textContent = program.steps.length + " Befehle. Oben liegt am Anfang " + program.start[program.start.length - 1] + ".";
+  const startPile = document.getElementById("read-start");
+  startPile.replaceChildren();
+  for (let index = program.start.length - 1; index >= 0; index -= 1) {
+    const value = program.start[index];
+    startPile.append(el("div", "block b" + ((index % 4) + 1) + (index === program.start.length - 1 ? " top" : ""), value));
+  }
+  startPile.append(el("div", "cap", "unten"));
   const code = document.getElementById("read-code");
   code.replaceChildren();
   program.steps.forEach(([op, value]) => {
@@ -1304,13 +1312,14 @@ function renderRead() {
   const pieces = document.getElementById("read-pieces");
   pieces.replaceChildren();
   const available = {};
-  program.steps.forEach(([, value]) => {
-    if (!value) return;
+  program.start.forEach((value) => { available[value] = (available[value] || 0) + 1; });
+  program.steps.forEach(([op, value]) => {
+    if (op !== "push") return;
     available[value] = (available[value] || 0) + 1;
   });
   const used = {};
   readTask.guess.forEach((value) => { used[value] = (used[value] || 0) + 1; });
-  "TURMSPIELN".split("").forEach((value) => {
+  "TURMSPIEL".split("").forEach((value) => {
     if (!available[value]) return;
     const button = el("button", "btn secondary", value);
     button.type = "button";
@@ -1403,12 +1412,9 @@ function selfTest() {
     }
     if (!found) throw new Error("Röhrchen");
   });
-  const pushed = READS[0].steps.filter(([op]) => op === "push").map(([, value]) => value);
-  const sorted = (values) => values.slice().sort().join("");
   if (READS[0].steps.length < 10) throw new Error("zu kurz");
-  if (sorted(pushed) !== sorted("TURMSPIELEN".split(""))) throw new Error(pushed.join(""));
-  if (READS[0].stack.join("") !== "TURMSPIEL") throw new Error(READS[0].stack.join(""));
-  if (READS[0].steps.at(-1)[0] !== "pop" || READS[0].steps.at(-2)[1] !== "N") throw new Error("N am Schluss");
+  if (READS[0].start.join("") !== "TURMSPIEL") throw new Error(READS[0].start.join(""));
+  if (READS[0].stack.join("") !== "MEISTER") throw new Error(READS[0].stack.join(""));
 }
 selfTest();
 renderQuestions("warmup-box", warmup, "warmup");

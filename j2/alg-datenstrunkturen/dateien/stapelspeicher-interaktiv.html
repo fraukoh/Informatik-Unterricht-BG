@@ -504,7 +504,7 @@
 
   <section class="card" id="ablesen">
     <h2>8) Stapel ablesen</h2>
-    <p>Das Programm ist vorgegeben. Führe es im Kopf aus. Lege danach den Stapel so, wie er am Ende aussieht: die unterste Position zuerst, jede weitere Kugel oben darauf.</p>
+    <p>Jeder Buchstabe aus dem Satz „Turm spielen“ kommt im Programm vor. Führe PUSH und POP im Kopf aus. Am Ende liegt auf dem Stapel ein anderes Wort. Lege es so hin, wie der Stapel aussieht: zuerst den untersten Buchstaben, dann jeden weiteren oben darauf. Das Wort liest du von unten nach oben.</p>
     <div class="task-banner">
       <span class="pill" id="read-kicker">Programm 1 von 2</span>
       <p id="read-count" class="small"></p>
@@ -1262,19 +1262,10 @@ const quiz = [
 const READS = [
   {
     steps: [
-      ["push", "T"], ["push", "U"], ["push", "R"], ["pop"],
-      ["push", "M"], ["push", "S"], ["pop"],
-      ["push", "P"], ["pop"],
-      ["push", "E"], ["push", "L"], ["pop"],
-      ["push", "N"]
-    ]
-  },
-  {
-    steps: [
-      ["push", "1"], ["push", "2"], ["push", "3"], ["push", "4"], ["pop"], ["pop"],
-      ["push", "5"], ["push", "6"], ["pop"],
-      ["push", "7"], ["pop"], ["pop"],
-      ["push", "8"]
+      ["push", "M"], ["push", "E"], ["push", "U"], ["pop"],
+      ["push", "I"], ["push", "P"], ["push", "L"], ["pop"], ["pop"],
+      ["push", "S"], ["push", "N"], ["pop"],
+      ["push", "T"], ["push", "E"], ["push", "R"]
     ]
   }
 ];
@@ -1296,7 +1287,7 @@ function loadRead(level) {
 }
 function renderRead() {
   const program = READS[readTask.level];
-  document.getElementById("read-kicker").textContent = "Programm " + (readTask.level + 1) + " von " + READS.length;
+  document.getElementById("read-kicker").textContent = "Satz „Turm spielen“";
   document.getElementById("read-count").textContent = program.steps.length + " Befehle. Der Stapel ist am Anfang leer.";
   const code = document.getElementById("read-code");
   code.replaceChildren();
@@ -1312,17 +1303,20 @@ function renderRead() {
   pile.append(el("div", "cap", "unten"));
   const pieces = document.getElementById("read-pieces");
   pieces.replaceChildren();
+  const available = {};
+  program.steps.forEach(([, value]) => {
+    if (!value) return;
+    available[value] = (available[value] || 0) + 1;
+  });
   const used = {};
   readTask.guess.forEach((value) => { used[value] = (used[value] || 0) + 1; });
-  const seen = {};
-  program.steps.forEach(([, value]) => {
-    if (!value || seen[value]) return;
-    seen[value] = true;
+  "TURMSPIELN".split("").forEach((value) => {
+    if (!available[value]) return;
     const button = el("button", "btn secondary", value);
     button.type = "button";
-    button.disabled = readTask.hold || done.read || !!used[value];
+    button.disabled = readTask.hold || done.read || (used[value] || 0) >= available[value];
     button.addEventListener("click", () => {
-      if (readTask.hold || done.read) return;
+      if (readTask.hold || done.read || (used[value] || 0) >= available[value]) return;
       readTask.guess.push(value);
       document.getElementById("read-status").textContent = "";
       renderRead();
@@ -1359,7 +1353,7 @@ document.getElementById("read-check").addEventListener("click", () => {
   }
   done.read = true;
   refreshProgress();
-  setStatus("read-status", true, "Beide Stapel stimmen.");
+  setStatus("read-status", true, "Auf dem Stapel steht " + program.stack.join("") + ", von unten nach oben.");
   renderRead();
 });
 document.getElementById("read-next").addEventListener("click", () => {
@@ -1409,9 +1403,11 @@ function selfTest() {
     }
     if (!found) throw new Error("Röhrchen");
   });
-  if (READS.some((program) => program.steps.length < 10)) throw new Error("zu kurz");
-  if (READS[0].stack.join() !== "T,U,M,E,N") throw new Error(READS[0].stack.join());
-  if (READS[1].stack.join() !== "1,2,8") throw new Error(READS[1].stack.join());
+  const pushed = READS[0].steps.filter(([op]) => op === "push").map(([, value]) => value);
+  const sorted = (values) => values.slice().sort().join("");
+  if (READS[0].steps.length < 10) throw new Error("zu kurz");
+  if (sorted(pushed) !== sorted("TURMSPIELEN".split(""))) throw new Error(pushed.join(""));
+  if (READS[0].stack.join("") !== "MEISTER") throw new Error(READS[0].stack.join(""));
 }
 selfTest();
 renderQuestions("warmup-box", warmup, "warmup");

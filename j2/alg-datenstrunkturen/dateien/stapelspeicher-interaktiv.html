@@ -1,0 +1,1109 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <title>Stapelspeicher interaktiv</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    :root {
+      --bg: #0f172a;
+      --accent: #22c55e;
+      --accent-2: #38bdf8;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --danger: #f43f5e;
+      --warn: #f59e0b;
+      --shadow: 0 10px 30px rgba(0,0,0,0.35);
+      --radius: 14px;
+      --mono: "JetBrains Mono", "Fira Code", "Source Code Pro", ui-monospace, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(56,189,248,0.08), transparent 35%),
+        radial-gradient(circle at 80% 0%, rgba(34,197,94,0.08), transparent 35%),
+        var(--bg);
+      color: var(--text);
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+      line-height: 1.55;
+      padding: 32px 18px 96px;
+    }
+    main { max-width: 1080px; margin: 0 auto; }
+    h1, h2, h3 { font-weight: 800; letter-spacing: -0.02em; margin: 0; }
+    h1 { font-size: clamp(32px, 4vw, 44px); }
+    h2 { font-size: 26px; margin-bottom: 8px; }
+    p { margin: 8px 0 12px; }
+    a { color: var(--accent-2); }
+    .lead { color: var(--muted); max-width: 68ch; }
+    .card {
+      background: linear-gradient(145deg, #0b1224, #0c1328);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      margin: 18px 0;
+    }
+    .pill {
+      display: inline-block;
+      background: rgba(56,189,248,0.12);
+      color: var(--accent-2);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .progress {
+      height: 10px;
+      background: #1f2937;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 14px 0 6px;
+    }
+    .progress span {
+      display: block;
+      height: 100%;
+      width: 0;
+      background: linear-gradient(90deg, var(--accent-2), var(--accent));
+    }
+    .small { color: var(--muted); font-size: 14px; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .btn {
+      background: linear-gradient(135deg, var(--accent), #16a34a);
+      color: #041007;
+      border: none;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      font: inherit;
+    }
+    .btn.secondary {
+      background: #1f2937;
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .btn:disabled { opacity: 0.45; cursor: default; }
+    .status { min-height: 1.4em; font-weight: 700; margin-top: 8px; }
+    .status.ok { color: var(--accent); }
+    .status.bad { color: #fda4af; }
+    .choice, .letter, .block, .crate, .coin, .code-card {
+      touch-action: none;
+      user-select: none;
+      cursor: grab;
+    }
+    .choice {
+      background: #111827;
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font: inherit;
+      text-align: left;
+    }
+    .choice.ok { border-color: var(--accent); background: rgba(34,197,94,0.15); }
+    .choice.bad { border-color: var(--danger); background: rgba(244,63,94,0.15); }
+    .q { margin: 14px 0; }
+    .stage {
+      display: flex;
+      gap: 16px;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      margin: 12px 0;
+    }
+    .pile {
+      min-width: 140px;
+      min-height: 240px;
+      padding: 10px;
+      border-radius: 16px;
+      background: rgba(255,255,255,0.03);
+      border: 1px dashed rgba(255,255,255,0.14);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+    .pile .cap {
+      margin-top: auto;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .stack-col { justify-content: flex-end; }
+    .block, .crate {
+      height: 42px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      color: #041007;
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.35);
+    }
+    .block { width: 120px; }
+    .b1 { background: #38bdf8; }
+    .b2 { background: #22c55e; }
+    .b3 { background: #f59e0b; }
+    .b4 { background: #f43f5e; color: white; }
+    .ghost {
+      position: fixed;
+      z-index: 40;
+      left: 0;
+      top: 0;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      width: 120px;
+      height: 42px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      opacity: 0.9;
+    }
+    .ghost.coin-ghost { width: 54px; height: 54px; border-radius: 50%; }
+    .ghost.code-card { width: auto; min-width: 240px; height: auto; padding: 8px 12px; }
+    .crate { width: 110px; }
+    .cA { background: #f59e0b; }
+    .cM { background: #38bdf8; }
+    .cK { background: #22c55e; }
+    .locked { cursor: not-allowed; filter: saturate(0.7); }
+    .drop-in { animation: drop 0.28s ease; }
+    @keyframes drop {
+      from { transform: translateY(-28px); opacity: 0.2; }
+      to { transform: none; opacity: 1; }
+    }
+    .film-out { display: flex; gap: 8px; flex-wrap: wrap; min-height: 42px; }
+    .tag {
+      background: #1f2937;
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-weight: 800;
+    }
+    .tubes {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding: 8px 2px 16px;
+    }
+    .tube-wrap { width: 78px; flex: 0 0 auto; text-align: center; }
+    .tube {
+      height: 310px;
+      border: 3px solid #475569;
+      border-top: 8px solid #64748b;
+      border-radius: 0 0 40px 40px;
+      background: rgba(2,6,23,0.65);
+      display: flex;
+      flex-direction: column-reverse;
+      align-items: center;
+      gap: 3px;
+      padding: 8px 0;
+    }
+    .tube.over { border-color: var(--accent-2); }
+    .tube .coin { width: 32px; height: 32px; font-size: 9px; border-width: 2px; }
+    .payout {
+      min-height: 72px;
+      margin: 8px 0;
+      border: 1px dashed rgba(255,255,255,0.25);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .payout[hidden] { display: none; }
+    .coin {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 800;
+      color: #1f2937;
+      border: 3px solid rgba(255,255,255,0.45);
+      box-shadow: inset 0 0 0 3px rgba(0,0,0,0.15);
+    }
+    .d2e, .d1e { background: radial-gradient(circle at 35% 35%, #fde68a, #d97706); }
+    .d50, .d20, .d10 { background: radial-gradient(circle at 35% 35%, #fef3c7, #fbbf24); }
+    .d5 { background: radial-gradient(circle at 35% 35%, #fde68a, #b45309); }
+    .d2, .d1 { background: radial-gradient(circle at 35% 35%, #fdba74, #c2410c); color: #431407; }
+    .palette { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+    .op-list {
+      font-family: var(--mono);
+      font-size: 13px;
+      background: #020617;
+      border-radius: 12px;
+      padding: 10px 14px;
+      min-height: 48px;
+    }
+    .op-list li { margin: 2px 0; }
+    .steps { display: flex; gap: 6px; margin-bottom: 8px; }
+    .step {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: #1f2937;
+      font-weight: 800;
+    }
+    .step.on { background: var(--accent-2); color: #041007; }
+    .step.did { background: var(--accent); color: #041007; }
+    .counts { display: flex; flex-wrap: wrap; gap: 8px; }
+    .counts label { font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+    .counts input {
+      width: 72px;
+      background: #020617;
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 8px;
+      padding: 8px;
+      font: inherit;
+    }
+    .code-list { display: flex; flex-direction: column; gap: 8px; max-width: 460px; }
+    .code-card {
+      font-family: var(--mono);
+      background: #020617;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .sheet { background: rgba(56,189,248,0.08); border-radius: 12px; padding: 12px 14px; }
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%) translateY(20px);
+      background: #111827;
+      border: 1px solid rgba(255,255,255,0.1);
+      padding: 12px 14px;
+      border-radius: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transition: 0.2s ease;
+      max-width: min(520px, calc(100% - 24px));
+      z-index: 30;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    @media (prefers-reduced-motion: reduce) {
+      * { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <p class="pill">J2 · Stapelspeicher</p>
+  <h1>Stapelspeicher selbst schieben</h1>
+  <p class="lead">Ein Stapel funktioniert wie ein Tellerstapel: abgelegt und entnommen wird nur oben. PUSH legt oben auf, POP nimmt oben weg. Das heißt LIFO, last in, first out.</p>
+  <div class="progress" aria-hidden="true"><span id="bar"></span></div>
+  <p class="small" id="progress-label">0 von 7 geschafft</p>
+
+  <section class="card" id="warmup">
+    <h2>1) Was liegt oben?</h2>
+    <div id="warmup-box"></div>
+  </section>
+
+  <section class="card" id="film">
+    <h2>2) Teller, Tasse, Glas</h2>
+    <p>Sieh dir an, welches Teil herauskommt. Danach schiebst du selbst.</p>
+    <div class="stage">
+      <div>
+        <div class="pile stack-col" id="film-stack"></div>
+      </div>
+      <div>
+        <p class="small">Schon herausgeholt</p>
+        <div class="film-out" id="film-out"></div>
+      </div>
+    </div>
+    <p id="film-text">Der Stapel ist noch leer.</p>
+    <div class="row">
+      <button class="btn secondary" id="film-prev" type="button">Zurück</button>
+      <button class="btn" id="film-next" type="button">Weiter</button>
+      <button class="btn secondary" id="film-play" type="button">Abspielen</button>
+    </div>
+    <div id="film-q"></div>
+  </section>
+
+  <section class="card" id="turm">
+    <h2>3) Blöcke auf den Stapel schieben</h2>
+    <p>Ziehe die Blöcke auf den Stapel oder klicke sie an. Ein neuer Block landet immer oben. Wegnehmen geht nur beim obersten Block, zurück in die Ablage.</p>
+    <div class="stage">
+      <div>
+        <p class="small">Ablage</p>
+        <div class="pile" id="tray" data-drop="tray"></div>
+      </div>
+      <div>
+        <p class="small">Dein Stapel</p>
+        <div class="pile stack-col" id="tower" data-drop="tower"></div>
+      </div>
+      <div>
+        <p class="small">Ziel</p>
+        <div class="pile stack-col" id="target"></div>
+      </div>
+    </div>
+    <div class="row">
+      <button class="btn" id="tower-check" type="button">Stapel prüfen</button>
+      <button class="btn secondary" id="tower-reset" type="button">Nochmal</button>
+      <button class="btn secondary" id="tower-new" type="button">Neue Aufgabe</button>
+    </div>
+    <div class="status" id="tower-status" role="status"></div>
+  </section>
+
+  <section class="card" id="kisten">
+    <h2>4) Puzzle: Kiste A auf den Laster</h2>
+    <p>Im Lager liegt unten A, darüber M, oben K. Du brauchst A auf dem Laster. Anfassen darfst du nur die oberste Kiste eines Stapels. Lege K und M beiseite und bringe sie danach wieder aufs Lager, M unten und K oben.</p>
+    <div class="stage">
+      <div>
+        <p class="small">Lager</p>
+        <div class="pile stack-col" id="lager" data-drop="lager"></div>
+      </div>
+      <div>
+        <p class="small">Beiseite</p>
+        <div class="pile stack-col" id="beiseite" data-drop="beiseite"></div>
+      </div>
+      <div>
+        <p class="small">Laster</p>
+        <div class="pile stack-col" id="laster" data-drop="laster"></div>
+      </div>
+    </div>
+    <div class="row">
+      <button class="btn secondary" id="crate-aside" type="button">Oberste vom Lager beiseite</button>
+      <button class="btn secondary" id="crate-back" type="button">Oberste von beiseite ins Lager</button>
+      <button class="btn secondary" id="crate-truck" type="button">Oberste vom Lager auf den Laster</button>
+      <button class="btn secondary" id="crate-unload" type="button">Vom Laster ins Lager</button>
+    </div>
+    <div class="row">
+      <button class="btn" id="crate-check" type="button">Prüfen</button>
+      <button class="btn secondary" id="crate-reset" type="button">Von vorn</button>
+    </div>
+    <div class="status" id="crate-status" role="status"></div>
+  </section>
+
+  <section class="card" id="muenzen">
+    <h2>5) Münzautomat</h2>
+    <p>Acht Stapelspeicher, eine Münzsorte pro Stapel. Am Anfang liegen in jedem Stapel fünf Münzen, zusammen 19,40 Euro. Einzahlung heißt PUSH, Auszahlung heißt POP. Nimm immer die größtmögliche Stückelung.</p>
+    <p class="small">Beispiel 3,89 Euro: 1×2 Euro, 1×1 Euro, 1×50 ct, 1×20 ct, 1×10 ct, 1×5 ct, 2×2 ct. Notation: <span style="font-family:var(--mono)">S2_euro: PUSH(Münze)</span> oder <span style="font-family:var(--mono)">S20_ct: POP()</span></p>
+    <div class="steps" id="tx-steps"></div>
+    <h3 id="tx-title">Einzahlung: 5,43 Euro</h3>
+    <p id="tx-sum" class="small"></p>
+    <div class="palette" id="palette"></div>
+    <div class="tubes" id="tubes"></div>
+    <div class="payout" id="payout" data-drop="payout" hidden>Münze hierher ziehen</div>
+    <ol class="op-list" id="ops"></ol>
+    <div class="row">
+      <button class="btn secondary" id="op-undo" type="button">Letzte Münze zurück</button>
+      <button class="btn secondary" id="op-clear" type="button">Diesen Vorgang leeren</button>
+      <button class="btn" id="op-check" type="button">Vorgang prüfen</button>
+    </div>
+    <div class="status" id="coin-status" role="status"></div>
+    <div id="bonus" hidden>
+      <h3>Zusatzaufgabe</h3>
+      <p>Wie viele Münzen liegen nach den vier Vorgängen in den Stapeln? Die Röhrchen sind verdeckt.</p>
+      <div class="counts" id="count-form"></div>
+      <button class="btn" id="count-check" type="button">Anzahl prüfen</button>
+      <div class="status" id="count-status" role="status"></div>
+    </div>
+  </section>
+
+  <section class="card" id="befehle">
+    <h2>6) Befehle in die richtige Reihe</h2>
+    <p>Ziehe die Zeilen so, dass am Ende die Tasse in <span style="font-family:var(--mono)">oben</span> liegt und der Teller im Stapel bleibt.</p>
+    <div class="code-list" id="code-list"></div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn" id="code-check" type="button">Reihenfolge prüfen</button>
+      <button class="btn secondary" id="code-mix" type="button">Mischen</button>
+    </div>
+    <div class="status" id="code-status" role="status"></div>
+  </section>
+
+  <section class="card" id="checks">
+    <h2>7) Kurz prüfen</h2>
+    <div id="quiz-box"></div>
+  </section>
+
+  <section class="card">
+    <h2>Spickzettel</h2>
+    <div class="sheet">
+      <p>PUSH legt ein Element oben auf den Stapel. POP entfernt das oberste Element und liefert es zurück.</p>
+      <p>LIFO: was zuletzt hineinkam, kommt zuerst heraus. An die Elemente darunter kommt man nur heran, indem man alles darüber entfernt.</p>
+      <p>Beim Münzautomaten ist jede Münzsorte ein eigener Stapel. Einzahlung ist PUSH, Auszahlung ist POP. Die größtmögliche Stückelung nimmt immer die größte Münze, die noch in den Restbetrag passt.</p>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+const DENOMS = [
+  { id: "2e", label: "2 €", short: "2€", cents: 200, op: "S2_euro", cls: "d2e" },
+  { id: "1e", label: "1 €", short: "1€", cents: 100, op: "S1_euro", cls: "d1e" },
+  { id: "50", label: "50 ct", short: "50", cents: 50, op: "S50_ct", cls: "d50" },
+  { id: "20", label: "20 ct", short: "20", cents: 20, op: "S20_ct", cls: "d20" },
+  { id: "10", label: "10 ct", short: "10", cents: 10, op: "S10_ct", cls: "d10" },
+  { id: "5", label: "5 ct", short: "5", cents: 5, op: "S5_ct", cls: "d5" },
+  { id: "2", label: "2 ct", short: "2", cents: 2, op: "S2_ct", cls: "d2" },
+  { id: "1", label: "1 ct", short: "1", cents: 1, op: "S1_ct", cls: "d1" }
+];
+const TX = [
+  { kind: "in", cents: 543, title: "Einzahlung: 5,43 Euro" },
+  { kind: "out", cents: 455, title: "Auszahlung: 4,55 Euro" },
+  { kind: "in", cents: 379, title: "Einzahlung: 3,79 Euro" },
+  { kind: "out", cents: 599, title: "Auszahlung: 5,99 Euro" }
+];
+const done = { warmup: false, film: false, tower: false, crates: false, code: false, coins: false, quiz: false };
+
+function greedy(cents) {
+  return DENOMS.map((d) => {
+    const n = Math.floor(cents / d.cents);
+    cents -= n * d.cents;
+    return n;
+  });
+}
+function euro(cents) {
+  return (cents / 100).toLocaleString("de-DE", { style: "currency", currency: "EUR" });
+}
+function toast(text) {
+  const node = document.getElementById("toast");
+  node.textContent = text;
+  node.classList.add("show");
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => node.classList.remove("show"), 2600);
+}
+function setStatus(id, ok, text) {
+  const node = document.getElementById(id);
+  node.textContent = text;
+  node.className = "status " + (ok ? "ok" : "bad");
+}
+function refreshProgress() {
+  const keys = Object.keys(done);
+  const n = keys.filter((k) => done[k]).length;
+  document.getElementById("bar").style.width = (100 * n / keys.length) + "%";
+  document.getElementById("progress-label").textContent = n + " von " + keys.length + " geschafft";
+}
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text != null) node.textContent = text;
+  return node;
+}
+
+const Drag = {
+  ghost: null,
+  begin(event, label, className, onDrop) {
+    this.cancel();
+    const ghost = el("div", "ghost " + className, label);
+    document.body.append(ghost);
+    this.ghost = ghost;
+    this.place(event);
+    const move = (ev) => this.place(ev);
+    const up = (ev) => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+      const live = this.ghost;
+      this.ghost = null;
+      if (live) live.remove();
+      if (ev.type === "pointercancel") return;
+      const under = document.elementFromPoint(ev.clientX, ev.clientY);
+      const zone = under && under.closest("[data-drop]");
+      if (zone) onDrop(zone.dataset.drop);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+  },
+  place(event) {
+    if (!this.ghost) return;
+    this.ghost.style.left = event.clientX + "px";
+    this.ghost.style.top = event.clientY + "px";
+  },
+  cancel() {
+    if (this.ghost) this.ghost.remove();
+    this.ghost = null;
+  }
+};
+
+function arm(node, opts) {
+  let start = null;
+  let moved = false;
+  node.addEventListener("pointerdown", (event) => {
+    if (event.button > 0) return;
+    event.preventDefault();
+    node.setPointerCapture(event.pointerId);
+    start = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    moved = false;
+  });
+  node.addEventListener("pointermove", (event) => {
+    if (!start || event.pointerId !== start.id || moved) return;
+    if (Math.hypot(event.clientX - start.x, event.clientY - start.y) < 8) return;
+    moved = true;
+    if (opts.reject) {
+      opts.reject();
+      start = null;
+      return;
+    }
+    Drag.begin(event, opts.label, opts.className, opts.drop);
+  });
+  node.addEventListener("pointerup", (event) => {
+    if (!start || event.pointerId !== start.id) return;
+    const dist = Math.hypot(event.clientX - start.x, event.clientY - start.y);
+    const wasClick = !moved && dist < 8;
+    start = null;
+    if (wasClick) {
+      if (opts.click) opts.click();
+      return;
+    }
+    if (moved) return;
+    if (opts.reject) {
+      opts.reject();
+      return;
+    }
+    const under = document.elementFromPoint(event.clientX, event.clientY);
+    const zone = under && under.closest("[data-drop]");
+    if (zone && opts.drop) opts.drop(zone.dataset.drop);
+  });
+}
+
+const warmup = [
+  { q: "Von einem Tellerstapel nimmst du den Teller …", options: ["unten", "oben", "aus der Mitte"], answer: 1 },
+  { q: "PUSH legt das neue Element …", options: ["unten an", "oben auf", "irgendwo in eine Lücke"], answer: 1 },
+  { q: "Wie heißt dieses Prinzip?", options: ["FIFO: das älteste Element kommt zuerst heraus", "LIFO: das zuletzt gelegte Element kommt zuerst heraus", "Jedes Element darf direkt herausgenommen werden"], answer: 1 }
+];
+function renderWarmup() {
+  const box = document.getElementById("warmup-box");
+  box.replaceChildren();
+  warmup.forEach((item, index) => {
+    const wrap = el("div", "q");
+    wrap.append(el("p", null, item.q));
+    const row = el("div", "row");
+    item.options.forEach((label, choice) => {
+      const button = el("button", "choice", label);
+      button.type = "button";
+      if (item.picked === choice) button.classList.add(choice === item.answer ? "ok" : "bad");
+      button.disabled = item.picked === item.answer;
+      button.addEventListener("click", () => {
+        item.picked = choice;
+        renderWarmup();
+        done.warmup = warmup.every((q) => q.picked === q.answer);
+        refreshProgress();
+      });
+      row.append(button);
+    });
+    wrap.append(row);
+    box.append(wrap);
+  });
+}
+
+const frames = [
+  { stack: [], out: [], text: "Der Stapel ist leer. Oben liegt noch nichts." },
+  { stack: ["Teller"], out: [], text: "PUSH(Teller). Der Teller liegt oben." },
+  { stack: ["Teller", "Tasse"], out: [], text: "PUSH(Tasse). Die Tasse liegt jetzt oben, der Teller darunter." },
+  { stack: ["Teller", "Tasse", "Glas"], out: [], text: "PUSH(Glas). Das Glas liegt oben." },
+  { stack: ["Teller", "Tasse"], out: ["Glas"], text: "POP(). Heraus kommt das Glas, weil es als Letztes abgelegt wurde." },
+  { stack: ["Teller"], out: ["Glas", "Tasse"], text: "POP(). Jetzt kommt die Tasse. Der Teller wartet ganz unten." }
+];
+let frame = 0;
+let filmTimer = null;
+function renderFilm() {
+  const stack = document.getElementById("film-stack");
+  stack.replaceChildren();
+  const items = frames[frame].stack;
+  for (let index = items.length - 1; index >= 0; index -= 1) {
+    const block = el("div", "block b" + ((index % 4) + 1) + (index === items.length - 1 ? " drop-in" : ""), items[index]);
+    stack.append(block);
+  }
+  stack.append(el("div", "cap", "unten"));
+  const out = document.getElementById("film-out");
+  out.replaceChildren();
+  frames[frame].out.forEach((name) => out.append(el("span", "tag", name)));
+  document.getElementById("film-text").textContent = frames[frame].text;
+  const box = document.getElementById("film-q");
+  if (frame === frames.length - 1) {
+    if (!box.childElementCount) {
+      box.append(el("p", null, "Was käme als Nächstes heraus?"));
+      const row = el("div", "row");
+      ["Glas", "Tasse", "Teller"].forEach((name) => {
+        const button = el("button", "choice", name);
+        button.type = "button";
+        button.addEventListener("click", () => {
+          const ok = name === "Teller";
+          button.classList.add(ok ? "ok" : "bad");
+          if (ok) {
+            done.film = true;
+            refreshProgress();
+            setStatusNode(box, true, "Genau. Der Teller lag ganz unten und kommt als Letztes.");
+          }
+        });
+        row.append(button);
+      });
+      box.append(row);
+    }
+  }
+}
+function setStatusNode(box, ok, text) {
+  let node = box.querySelector(".status");
+  if (!node) {
+    node = el("div", "status");
+    box.append(node);
+  }
+  node.textContent = text;
+  node.className = "status " + (ok ? "ok" : "bad");
+}
+document.getElementById("film-prev").addEventListener("click", () => {
+  frame = Math.max(0, frame - 1);
+  renderFilm();
+});
+document.getElementById("film-next").addEventListener("click", () => {
+  frame = Math.min(frames.length - 1, frame + 1);
+  renderFilm();
+});
+document.getElementById("film-play").addEventListener("click", () => {
+  clearInterval(filmTimer);
+  frame = 0;
+  renderFilm();
+  filmTimer = setInterval(() => {
+    if (frame >= frames.length - 1) {
+      clearInterval(filmTimer);
+      return;
+    }
+    frame += 1;
+    renderFilm();
+  }, 1300);
+});
+
+let target = [2, 4, 1, 3];
+let tower = [];
+let tray = [1, 2, 3, 4];
+let just = null;
+function renderPile(node, items, kind) {
+  node.replaceChildren();
+  const ordered = kind === "tray" ? items : items.slice().reverse();
+  ordered.forEach((id) => {
+    const index = items.indexOf(id);
+    const top = index === items.length - 1;
+    const block = el("div", "block b" + id + (just === kind + id ? " drop-in" : ""), String(id));
+    block.setAttribute("role", "button");
+    block.tabIndex = 0;
+    block.setAttribute("aria-label", "Block " + id);
+    if (kind === "tower" && !top) {
+      block.classList.add("locked");
+      const onlyTop = () => toast("Nur der oberste Block lässt sich wegnehmen.");
+      arm(block, { reject: onlyTop, click: onlyTop });
+    } else if (kind !== "target") {
+      arm(block, {
+        label: String(id),
+        className: "block b" + id,
+        click: () => {
+          if (kind === "tray") moveTower(id, "tower");
+          else moveTower(id, "tray");
+        },
+        drop: (zone) => moveTower(id, zone)
+      });
+    }
+    node.append(block);
+  });
+  node.append(el("div", "cap", kind === "tray" ? "Ablage" : "unten"));
+}
+function renderTower() {
+  renderPile(document.getElementById("tray"), tray, "tray");
+  renderPile(document.getElementById("tower"), tower, "tower");
+  renderPile(document.getElementById("target"), target, "target");
+  just = null;
+}
+function moveTower(id, zone) {
+  const fromTray = tray.includes(id) && tower[tower.length - 1] !== id;
+  const fromTower = tower[tower.length - 1] === id;
+  if (zone === "tower" && fromTray) {
+    tray = tray.filter((n) => n !== id);
+    tower.push(id);
+    just = "tower" + id;
+  } else if (zone === "tray" && fromTower) {
+    tower.pop();
+    tray.push(id);
+    just = "tray" + id;
+  } else if (zone === "tower" && fromTower) {
+    return;
+  } else {
+    toast("Ein Block kommt oben auf den Stapel. Zurück in die Ablage geht nur der oberste.");
+  }
+  renderTower();
+}
+document.getElementById("tower-check").addEventListener("click", () => {
+  const ok = tower.join() === target.join() && tray.length === 0;
+  setStatus("tower-status", ok, ok ? "Der Stapel entspricht dem Ziel." : "Noch nicht. Unten beginnt die Reihe, oben liegt der letzte Block.");
+  if (ok) {
+    done.tower = true;
+    refreshProgress();
+  }
+});
+document.getElementById("tower-reset").addEventListener("click", () => {
+  tower = [];
+  tray = [1, 2, 3, 4];
+  document.getElementById("tower-status").textContent = "";
+  renderTower();
+});
+document.getElementById("tower-new").addEventListener("click", () => {
+  const next = [1, 2, 3, 4];
+  for (let i = next.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [next[i], next[j]] = [next[j], next[i]];
+  }
+  target = next;
+  tower = [];
+  tray = [1, 2, 3, 4];
+  document.getElementById("tower-status").textContent = "";
+  renderTower();
+});
+
+const crates = { lager: ["A", "M", "K"], beiseite: [], laster: [] };
+let crateJust = null;
+function renderCrates() {
+  ["lager", "beiseite", "laster"].forEach((name) => {
+    const node = document.getElementById(name);
+    node.replaceChildren();
+    crates[name].slice().reverse().forEach((id) => {
+      const index = crates[name].indexOf(id);
+      const top = index === crates[name].length - 1;
+      const block = el("div", "crate c" + id + (crateJust === name + id ? " drop-in" : ""), id);
+      block.setAttribute("role", "button");
+      block.tabIndex = 0;
+      block.setAttribute("aria-label", "Kiste " + id + " im " + name);
+      if (!top) {
+        block.classList.add("locked");
+        const onlyTop = () => toast("Nur die oberste Kiste lässt sich bewegen.");
+        arm(block, { reject: onlyTop, click: onlyTop });
+      } else {
+        arm(block, {
+          label: id,
+          className: "crate c" + id,
+          drop: (zone) => moveCrate(name, zone)
+        });
+      }
+      node.append(block);
+    });
+    node.append(el("div", "cap", "unten"));
+  });
+  crateJust = null;
+}
+function moveCrate(from, to) {
+  if (from === to) return;
+  const src = crates[from];
+  if (!src.length) return;
+  const id = src[src.length - 1];
+  if (to === "laster" && (id !== "A" || crates.laster.length)) {
+    toast("Auf den Laster kommt nur die Kiste A.");
+    return;
+  }
+  src.pop();
+  crates[to].push(id);
+  crateJust = to + id;
+  renderCrates();
+}
+document.getElementById("crate-check").addEventListener("click", () => {
+  const ok = crates.laster.join() === "A" && crates.beiseite.length === 0 && crates.lager.join() === "M,K";
+  setStatus("crate-status", ok, ok
+    ? "A ist auf dem Laster. M und K liegen wieder im Lager, in der alten Reihenfolge."
+    : "A soll allein auf dem Laster liegen. M und K kommen zurück aufs Lager, M unten und K oben.");
+  if (ok) {
+    done.crates = true;
+    refreshProgress();
+  }
+});
+document.getElementById("crate-aside").addEventListener("click", () => moveCrate("lager", "beiseite"));
+document.getElementById("crate-back").addEventListener("click", () => moveCrate("beiseite", "lager"));
+document.getElementById("crate-truck").addEventListener("click", () => moveCrate("lager", "laster"));
+document.getElementById("crate-unload").addEventListener("click", () => moveCrate("laster", "lager"));
+document.getElementById("crate-reset").addEventListener("click", () => {
+  crates.lager = ["A", "M", "K"];
+  crates.beiseite = [];
+  crates.laster = [];
+  document.getElementById("crate-status").textContent = "";
+  renderCrates();
+});
+
+const coin = {
+  committed: DENOMS.map(() => 5),
+  ops: [],
+  tx: 0,
+  tries: 0
+};
+function preview() {
+  const stacks = coin.committed.slice();
+  coin.ops.forEach((op) => { stacks[op.i] += op.dir; });
+  return stacks;
+}
+function opText(op) {
+  const name = DENOMS[op.i].op;
+  return op.dir > 0 ? name + ": PUSH(Münze)" : name + ": POP()";
+}
+function renderCoins() {
+  const finished = coin.tx >= TX.length;
+  const tx = finished ? null : TX[coin.tx];
+  document.getElementById("tx-title").textContent = finished ? "Alle vier Vorgänge sind geprüft." : tx.title;
+  document.getElementById("tx-steps").replaceChildren(...TX.map((_, i) => {
+    const step = el("div", "step" + (i < coin.tx ? " did" : i === coin.tx ? " on" : ""), String(i + 1));
+    return step;
+  }));
+  const moved = coin.ops.reduce((sum, op) => sum + DENOMS[op.i].cents, 0);
+  document.getElementById("tx-sum").textContent = finished ? "" : "Bisher " + euro(moved) + " von " + euro(tx.cents);
+  const palette = document.getElementById("palette");
+  palette.replaceChildren();
+  document.getElementById("payout").hidden = finished || tx.kind !== "out";
+  if (!finished && tx.kind === "in") {
+    DENOMS.forEach((d, i) => {
+      const button = el("button", "coin " + d.cls, d.short);
+      button.type = "button";
+      button.title = d.label + " ablegen";
+      arm(button, {
+        label: d.short,
+        className: "coin-ghost coin " + d.cls,
+        click: () => pushCoin(i),
+        drop: (zone) => {
+          if (zone === "tube-" + i) pushCoin(i);
+          else toast("Diese Münze gehört in das Röhrchen " + d.label + ".");
+        }
+      });
+      palette.append(button);
+    });
+  }
+  const stacks = preview();
+  const tubes = document.getElementById("tubes");
+  tubes.replaceChildren();
+  DENOMS.forEach((d, i) => {
+    const wrap = el("div", "tube-wrap");
+    wrap.append(el("div", "small", d.label));
+    const tube = el("div", "tube");
+    tube.dataset.drop = "tube-" + i;
+    const hide = finished && !done.coins;
+    if (!hide) {
+      for (let n = 0; n < stacks[i]; n += 1) {
+        const disc = el("div", "coin " + d.cls, d.short);
+        const top = n === stacks[i] - 1;
+        if (!finished && tx.kind === "out" && top) {
+          arm(disc, {
+            label: d.short,
+            className: "coin-ghost coin " + d.cls,
+            click: () => popCoin(i),
+            drop: (zone) => {
+              if (zone === "payout") popCoin(i);
+              else toast("Ziehe die Münze aus dem Röhrchen heraus.");
+            }
+          });
+        } else if (!finished && tx.kind === "out") {
+          const onlyTop = () => toast("Nur die oberste Münze kann entnommen werden.");
+          arm(disc, { reject: onlyTop, click: onlyTop });
+        }
+        tube.append(disc);
+      }
+    }
+    wrap.append(tube);
+    wrap.append(el("div", "small", hide ? "?" : String(stacks[i])));
+    tubes.append(wrap);
+  });
+  const list = document.getElementById("ops");
+  list.replaceChildren();
+  coin.ops.forEach((op) => list.append(el("li", null, opText(op))));
+  document.getElementById("bonus").hidden = !finished;
+  ["op-undo", "op-clear", "op-check"].forEach((id) => {
+    document.getElementById(id).disabled = finished;
+  });
+}
+function pushCoin(i) {
+  if (coin.tx >= TX.length || TX[coin.tx].kind !== "in") return;
+  coin.ops.push({ i, dir: 1 });
+  renderCoins();
+}
+function popCoin(i) {
+  if (coin.tx >= TX.length || TX[coin.tx].kind !== "out") return;
+  if (preview()[i] <= 0) {
+    toast("Dieser Stapel ist leer.");
+    return;
+  }
+  coin.ops.push({ i, dir: -1 });
+  renderCoins();
+}
+document.getElementById("op-undo").addEventListener("click", () => {
+  coin.ops.pop();
+  renderCoins();
+});
+document.getElementById("op-clear").addEventListener("click", () => {
+  coin.ops = [];
+  renderCoins();
+});
+document.getElementById("op-check").addEventListener("click", () => {
+  if (coin.tx >= TX.length) return;
+  const tx = TX[coin.tx];
+  const need = greedy(tx.cents);
+  const got = DENOMS.map(() => 0);
+  coin.ops.forEach((op) => { got[op.i] += 1; });
+  const sum = got.reduce((acc, n, i) => acc + n * DENOMS[i].cents, 0);
+  if (!coin.ops.length) {
+    setStatus("coin-status", false, tx.kind === "in" ? "Lege zuerst Münzen in die Röhrchen." : "Nimm zuerst Münzen aus den Röhrchen.");
+    return;
+  }
+  if (sum !== tx.cents) {
+    coin.tries += 1;
+    setStatus("coin-status", false, "Das sind " + euro(sum) + ". Gebraucht werden " + euro(tx.cents) + ".");
+    return;
+  }
+  if (got.join(",") !== need.join(",")) {
+    coin.tries += 1;
+    let text = "Die Summe stimmt. Nimm die größtmögliche Stückelung, also möglichst große Münzen.";
+    if (coin.tries >= 2) {
+      const parts = need.map((n, i) => n ? n + " × " + DENOMS[i].label : "").filter(Boolean);
+      text += " Passend: " + parts.join(", ") + ".";
+    }
+    setStatus("coin-status", false, text);
+    return;
+  }
+  coin.committed = preview();
+  coin.ops = [];
+  coin.tx += 1;
+  coin.tries = 0;
+  setStatus("coin-status", true, coin.tx >= TX.length ? "Alle Vorgänge stimmen. Weiter zur Zusatzaufgabe." : "Richtig. Weiter mit dem nächsten Vorgang.");
+  renderCoins();
+});
+
+const countForm = document.getElementById("count-form");
+DENOMS.forEach((d) => {
+  const label = el("label", null, d.label);
+  const input = el("input");
+  input.type = "number";
+  input.min = "0";
+  input.id = "count-" + d.id;
+  input.setAttribute("aria-label", d.label);
+  label.append(input);
+  countForm.append(label);
+});
+document.getElementById("count-check").addEventListener("click", () => {
+  const expect = DENOMS.map(() => 5);
+  TX.forEach((tx) => {
+    greedy(tx.cents).forEach((n, i) => { expect[i] += tx.kind === "in" ? n : -n; });
+  });
+  const got = DENOMS.map((d) => Number(document.getElementById("count-" + d.id).value));
+  const ok = got.every((n, i) => n === expect[i]);
+  setStatus("count-status", ok, ok
+    ? "Stimmt. In den Stapeln liegen " + expect.join(", ") + " Münzen, zusammen 18,08 Euro."
+    : "Noch nicht. Rechne jeden Stapel vom Startwert 5 aus: Einzahlung zählt dazu, Auszahlung zieht ab.");
+  if (ok) {
+    done.coins = true;
+    refreshProgress();
+    renderCoins();
+  }
+});
+
+const lines = [
+  "stapel = []",
+  'PUSH(stapel, "Teller")',
+  'PUSH(stapel, "Tasse")',
+  "oben = POP(stapel)"
+];
+let code = lines.slice();
+function shuffle(list) {
+  const next = list.slice();
+  for (let i = next.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [next[i], next[j]] = [next[j], next[i]];
+  }
+  if (next.join("\n") === lines.join("\n")) return shuffle(list);
+  return next;
+}
+function renderCode() {
+  const list = document.getElementById("code-list");
+  list.replaceChildren();
+  code.forEach((line, index) => {
+    const card = el("div", "code-card", line);
+    card.setAttribute("role", "button");
+    card.tabIndex = 0;
+    card.setAttribute("aria-label", line);
+    card.dataset.drop = "code-" + index;
+    arm(card, {
+      label: line,
+      className: "code-card",
+      drop: (zone) => {
+        const to = Number(zone.slice("code-".length));
+        if (!Number.isInteger(to) || to === index) return;
+        const [item] = code.splice(index, 1);
+        code.splice(to > index ? to - 1 : to, 0, item);
+        renderCode();
+      }
+    });
+    list.append(card);
+  });
+}
+document.getElementById("code-check").addEventListener("click", () => {
+  const ok = code.join("\n") === lines.join("\n");
+  setStatus("code-status", ok, ok
+    ? "Passt. Zuerst der leere Stapel, dann Teller, dann Tasse. POP holt die Tasse."
+    : "POP soll die Tasse holen. Der Teller muss vorher im Stapel liegen und ganz unten bleiben.");
+  if (ok) {
+    done.code = true;
+    refreshProgress();
+  }
+});
+document.getElementById("code-mix").addEventListener("click", () => {
+  code = shuffle(lines);
+  document.getElementById("code-status").textContent = "";
+  renderCode();
+});
+
+const quiz = [
+  { q: "PUSH(1), PUSH(2), PUSH(3), POP(). Was liegt jetzt oben?", options: ["1", "2", "3"], answer: 1 },
+  { q: "Was passiert bei POP(), wenn der Stapel leer ist?", options: ["Es kommt 0 heraus", "Der Aufruf ist nicht möglich", "Es kommt das älteste Element heraus"], answer: 1 },
+  { q: "Ein Drucker druckt immer den ältesten Auftrag zuerst. Das ist …", options: ["ein Stapelspeicher", "eine Warteschlange", "ein sortiertes Array"], answer: 1 },
+  { q: "Die Zurück-Taste im Browser holt die zuletzt besuchte Seite. Das passt zu …", options: ["einem Stapel", "einer Warteschlange", "einer verketteten Liste ohne Regel"], answer: 0 }
+];
+function renderQuiz() {
+  const box = document.getElementById("quiz-box");
+  box.replaceChildren();
+  quiz.forEach((item) => {
+    const wrap = el("div", "q");
+    wrap.append(el("p", null, item.q));
+    const row = el("div", "row");
+    item.options.forEach((label, choice) => {
+      const button = el("button", "choice", label);
+      button.type = "button";
+      if (item.picked === choice) button.classList.add(choice === item.answer ? "ok" : "bad");
+      button.disabled = item.picked === item.answer;
+      button.addEventListener("click", () => {
+        item.picked = choice;
+        renderQuiz();
+        done.quiz = quiz.every((q) => q.picked === q.answer);
+        refreshProgress();
+      });
+      row.append(button);
+    });
+    wrap.append(row);
+    box.append(wrap);
+  });
+}
+
+function selfTest() {
+  let stacks = DENOMS.map(() => 5);
+  TX.forEach((tx) => {
+    greedy(tx.cents).forEach((n, i) => {
+      stacks[i] += tx.kind === "in" ? n : -n;
+      if (stacks[i] < 0) throw new Error("Stapel wird leer");
+    });
+  });
+  if (stacks.join(",") !== "4,6,4,6,5,4,6,6") throw new Error(stacks.join(","));
+  if (greedy(389).join(",") !== "1,1,1,1,1,1,2,0") throw new Error("Beispiel 3,89");
+}
+selfTest();
+renderWarmup();
+renderFilm();
+renderTower();
+renderCrates();
+renderCoins();
+code = shuffle(lines);
+renderCode();
+renderQuiz();
+refreshProgress();
+</script>
+</body>
+</html>

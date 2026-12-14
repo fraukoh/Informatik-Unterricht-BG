@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SelectionSort</title>
+  <title>Binare_Suche</title>
   <link rel="stylesheet" href="https://esm.sh/@excalidraw/excalidraw@0.18.1/dist/dev/index.css">
   <script>window.EXCALIDRAW_ASSET_PATH = "https://unpkg.com/@excalidraw/excalidraw@0.18.1/dist/prod/";</script>
   <script type="importmap">
@@ -60,7 +60,7 @@
     const prev = document.getElementById("prev");
     const next = document.getElementById("next");
     const deck = document.querySelector(".deck");
-    const title = "SelectionSort";
+    const title = "Binare_Suche";
 
     function closeView() {
       if (history.length > 1) history.back();
@@ -128,7 +128,7 @@
     }, true);
 
     try {
-      const response = await fetch("SelectionSort.excalidraw");
+      const response = await fetch("Binare_Suche.excalidraw");
       if (!response.ok) throw new Error("Datei fehlt");
       const scene = await response.json();
       const elements = (scene.elements || []).filter(function (element) { return !element.isDeleted; });

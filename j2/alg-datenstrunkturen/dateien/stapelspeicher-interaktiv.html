@@ -302,17 +302,6 @@
     }
     .step.on { background: var(--accent-2); color: #041007; }
     .step.did { background: var(--accent); color: #041007; }
-    .counts { display: flex; flex-wrap: wrap; gap: 8px; }
-    .counts label { font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
-    .counts input {
-      width: 72px;
-      background: #020617;
-      color: var(--text);
-      border: 1px solid rgba(255,255,255,0.12);
-      border-radius: 8px;
-      padding: 8px;
-      font: inherit;
-    }
     .code-list { display: flex; flex-direction: column; gap: 8px; max-width: 460px; }
     .code-card {
       font-family: var(--mono);
@@ -471,13 +460,6 @@
     <div class="hold-panel" id="tx-hold" hidden>
       <p id="tx-hold-text"></p>
       <button class="btn" id="tx-continue" type="button">Nächste Teilaufgabe beginnen</button>
-    </div>
-    <div id="bonus" hidden>
-      <h3>Zusatzaufgabe</h3>
-      <p>Wie viele Münzen liegen nach den vier Vorgängen in den Stapeln? Die Röhrchen sind verdeckt.</p>
-      <div class="counts" id="count-form"></div>
-      <button class="btn" id="count-check" type="button">Anzahl prüfen</button>
-      <div class="status" id="count-status" role="status"></div>
     </div>
   </section>
 
@@ -1014,21 +996,23 @@ function renderCoins() {
   const hold = document.getElementById("tx-hold");
   if (finished) {
     kicker.textContent = "Teilaufgaben abgeschlossen";
-    document.getElementById("tx-title").textContent = "Zusatzaufgabe";
+    document.getElementById("tx-title").textContent = "Vier Vorgänge geprüft";
     what.textContent = "Die vier Zahlungsvorgänge sind geprüft.";
     hold.hidden = true;
   } else if (coin.hold) {
     kicker.textContent = "Teilaufgabe " + (coin.tx + 1) + " von 4 erledigt";
     document.getElementById("tx-title").textContent = tx.title;
-    what.textContent = "Diese Teilaufgabe bleibt stehen, bis du die nächste selbst startest.";
     hold.hidden = false;
     const next = TX[coin.tx + 1];
+    what.textContent = next
+      ? "Diese Teilaufgabe bleibt stehen, bis du die nächste selbst startest."
+      : "Diese Teilaufgabe bleibt stehen, bis du den Münzautomaten abschließt.";
     document.getElementById("tx-hold-text").textContent = next
       ? "Als Nächstes kommt Teilaufgabe " + (coin.tx + 2) + " von 4: " + next.title + "."
-      : "Als Nächstes kommt die Zusatzaufgabe: Wie viele Münzen liegen in jedem Stapel?";
+      : "Alle vier Teilaufgaben sind geprüft.";
     document.getElementById("tx-continue").textContent = next
       ? "Teilaufgabe " + (coin.tx + 2) + " beginnen"
-      : "Zur Zusatzaufgabe";
+      : "Münzautomat abschließen";
   } else {
     kicker.textContent = "Teilaufgabe " + (coin.tx + 1) + " von 4";
     document.getElementById("tx-title").textContent = tx.title;
@@ -1072,9 +1056,7 @@ function renderCoins() {
     wrap.append(el("div", "small", d.label));
     const tube = el("div", "tube");
     tube.dataset.drop = "tube-" + i;
-    const hide = finished && !done.coins;
-    if (!hide) {
-      for (let n = 0; n < stacks[i]; n += 1) {
+    for (let n = 0; n < stacks[i]; n += 1) {
         const disc = el("div", "coin " + d.cls, d.short);
         const top = n === stacks[i] - 1;
         if (active && tx.kind === "out" && top) {
@@ -1092,16 +1074,14 @@ function renderCoins() {
           arm(disc, { reject: onlyTop, click: onlyTop });
         }
         tube.append(disc);
-      }
     }
     wrap.append(tube);
-    wrap.append(el("div", "small", hide ? "?" : String(stacks[i])));
+    wrap.append(el("div", "small", String(stacks[i])));
     tubes.append(wrap);
   });
   const list = document.getElementById("ops");
   list.replaceChildren();
   coin.ops.forEach((op) => list.append(el("li", null, opText(op))));
-  document.getElementById("bonus").hidden = !finished;
   ["op-undo", "op-clear", "op-check"].forEach((id) => {
     document.getElementById(id).disabled = finished || coin.hold;
   });
@@ -1165,36 +1145,12 @@ document.getElementById("tx-continue").addEventListener("click", () => {
   if (!coin.hold) return;
   coin.hold = false;
   coin.tx += 1;
-  document.getElementById("coin-status").textContent = "";
-  renderCoins();
-});
-
-const countForm = document.getElementById("count-form");
-DENOMS.forEach((d) => {
-  const label = el("label", null, d.label);
-  const input = el("input");
-  input.type = "number";
-  input.min = "0";
-  input.id = "count-" + d.id;
-  input.setAttribute("aria-label", d.label);
-  label.append(input);
-  countForm.append(label);
-});
-document.getElementById("count-check").addEventListener("click", () => {
-  const expect = DENOMS.map(() => 5);
-  TX.forEach((tx) => {
-    greedy(tx.cents).forEach((n, i) => { expect[i] += tx.kind === "in" ? n : -n; });
-  });
-  const got = DENOMS.map((d) => Number(document.getElementById("count-" + d.id).value));
-  const ok = got.every((n, i) => n === expect[i]);
-  setStatus("count-status", ok, ok
-    ? "Stimmt. In den Stapeln liegen " + expect.join(", ") + " Münzen, zusammen 18,08 Euro."
-    : "Noch nicht. Rechne jeden Stapel vom Startwert 5 aus: Einzahlung zählt dazu, Auszahlung zieht ab.");
-  if (ok) {
+  if (coin.tx >= TX.length) {
     done.coins = true;
     refreshProgress();
-    renderCoins();
   }
+  document.getElementById("coin-status").textContent = "";
+  renderCoins();
 });
 
 const lines = [
